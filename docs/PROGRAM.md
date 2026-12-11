@@ -183,7 +183,32 @@ matters; `obj_UpdateProjectiles` skips a kind 5 that is never there; `snd_Retrig
 timed items (`hud_ItemFlags[SLOT_BOOTS]`, `[SLOT_RING]`) are set but never read (those items act through their timers); the
 second `snd_Install` in `entry` only repeats the unit's own.
 
-## 9. Still open
+## 9. The CGA build
+
+`CMONKEY.EXE` is the same program built from the same sources with `CGA` defined: `src/pascal/CMONKEY.PAS` against
+`EMONKEY.PAS`, both including `MONKEY.INC`. This document describes the EGA build. The CGA build differs as
+follows.
+
+- **Graphics.** Unit `Cga` (CGA mode 4, 320×200, 4 colours) replaces `Ega`. It has one screen and no page
+  flipping: frames are drawn into a $3F40-byte buffer, and `Cga.ShowPlayfield` copies the buffer to video memory.
+  Pictures appear at once, with no scroll-in.
+- **Conversion at load time.** The graphics in `MONKEY.RSC` are EGA planar data. The CGA build converts them as
+  it loads them:
+  - `vid_ConvertPicture` converts each picture;
+  - `tile_ConvertFrame` converts each tile frame, in place;
+  - `spr_ConvertImage` converts each sprite frame at start-up, with its mask bits doubled;
+  - `hud_ConvertDigitFont` converts the digit font.
+
+  Each pixel's 4-bit EGA colour is looked up in one of four 16-colour maps (`vid_ColourMaps`, the CGA build's
+  extra 128 bytes of typed constants). A map gives two CGA values per colour, and the two alternate along a row,
+  which dithers colours that CGA lacks. The level's tile set chooses the map and the palette (`tile_LoadSet`,
+  `scr_ShowHelp`, the statement part).
+- **The speaker sweep** is a routine of the main program, not of the graphics unit.
+- **Behaviour.** P pauses without Ctrl. F1 asks for help whatever state the player is in. A sprite is drawn
+  unclipped, and only when its top-left corner is on the playfield. The companion's two animation frames alternate
+  on a counter of their own, instead of following the draw page.
+
+## 10. Still open
 
 These need the game running, ideally under the DOSBox-X debugger (`make run` starts it):
 

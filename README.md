@@ -7,15 +7,16 @@ A source reconstruction of **Super Kof** (Hebrew for "Super Monkey"), a 1991 MS-
 [Super Kof on MobyGames](https://www.mobygames.com/game/41041/super-kof/)
 
 The game was written in Borland Turbo Pascal 6.0. The Pascal source in this repository
-compiles with Turbo Pascal 6.0 to an `EMONKEY.EXE` (the EGA build) that is **byte-identical** to the original.
-
-The game also shipped as `CMONKEY.EXE`, a CGA build (320×200, 4 colours) that shares `MONKEY.RSC`. It is not covered yet: only the EGA build is reconstructed.
+compiles with Turbo Pascal 6.0 to both of the game's executables, each **byte-identical** to the original:
+`EMONKEY.EXE` (the EGA build) and `CMONKEY.EXE` (the CGA build: 320×200, 4 colours). The two builds come from one
+source tree: `CMONKEY.PAS` defines `CGA`, and the CGA side of the shared code sits under `{$IFDEF CGA}`.
 
 No game files are included. To use anything here you need your own copy of the game.
 
 | file          | sha256                                                             |
 | ------------- | ------------------------------------------------------------------ |
 | `EMONKEY.EXE` | `bf70835a5f7eff9fbd4fd95486b720d775e8f130ba1380ed689f13c04c9fda2b` |
+| `CMONKEY.EXE` | `718bc8c83ca1c20a49974a9168912508b42c03b949b339e061e68e1ab01afc62` |
 | `MONKEY.RSC`  | `1f4cd6138edd51f6a53f088ee43038a800698c2f44cc5c5b4fe2a198e0b2f58f` |
 
 Put them in `orig/` at the repository root (that directory is git-ignored).
@@ -26,17 +27,19 @@ Put them in `orig/` at the repository root (that directory is git-ignored).
 | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `docs/PROGRAM.md`                   | how the game works: start-up, the game cycle, levels and lives, one frame, keys, content, known defects                                                      |
 | `docs/RUNTIME.md`                   | why the runtime in the rebuild is the original's: the test and the raw byte check
-| `src/pascal/EMONKEY.PAS`            | the main program: shared types, typed constants and variables at their original addresses, a `forward` declaration for every routine, and the statement part |
-| `src/pascal/M1.INC` … `M5.INC`      | the main program's routines, in their original address order                                                                                                 |
+| `src/pascal/EMONKEY.PAS`, `CMONKEY.PAS` | the two main programs (EGA; CGA, which defines `CGA`): each includes `MONKEY.INC` and holds its own statement part                                      |
+| `src/pascal/MONKEY.INC`             | the shared main program: types, typed constants and variables at their original addresses, a `forward` declaration for every routine                         |
+| `src/pascal/M1.INC` … `M5.INC`      | the main program's routines, in their original address order; the CGA build's differences under `{$IFDEF CGA}`                                               |
 | `src/pascal/RSC.PAS`                | unit: the `MONKEY.RSC` resource loader                                                                                                                       |
 | `src/pascal/SOUND.PAS`              | unit: PC-speaker tunes driven from the timer interrupt (INT 1Ch)                                                                                             |
 | `src/pascal/KBD.PAS`                | unit: the keyboard interrupt handler (INT 9)                                                                                                                 |
 | `src/pascal/EGA.PAS`                | unit: EGA mode 0Dh graphics (register access, page flipping, planar and masked blits, filled rectangles; also a PC-speaker sweep)                            |
+| `src/pascal/CGA.PAS`                | unit (CGA build only): CGA mode 4 graphics (an off-screen buffer copied to the screen, tile and sprite blits, filled rectangles, palette)                       |
 | `scripts/pasbuild`, `scripts/tpcmp` | build a program of `src/pascal`; compare a build with the original (see Building)                                                                            |
 | `scripts/rsc-dump`                  | decodes `MONKEY.RSC` into PNG images and a JSON inventory                                                                                                    |
 | `scripts/rtl-rawcheck`              | byte-walks the runtime segments of a build against the original (see `docs/RUNTIME.md`)
 | `scripts/ghidra/ImportSymbols.java` | a Ghidra script that applies `symbols/` to an import of `EMONKEY.EXE` (see Ghidra)
-| `symbols/`                          | the original executable's symbol table (`symbols/EMONKEY/`): every routine and named data object, by address (see `symbols/README.md`)                       |
+| `symbols/`                          | the original executables' symbol tables (`symbols/EMONKEY/`, `symbols/CMONKEY/`): every routine and named data object, by address (see `symbols/README.md`) |
 
 Each routine carries an annotation naming the original routine it reproduces, by segment:offset in the
 original executable:
@@ -81,12 +84,13 @@ You need:
 - DOSBox-X, as `toolchain/dosbox-x/dosbox-x`, or named by the `TPFIDB_DOSBOX` environment variable (tested with 2026.10.01). It only hosts the compiler, which it runs headless.
 
 ```sh
-make            # -> build/pascal/EMONKEY/EMONKEY.EXE (+ .MAP, TPC.LOG)
-make check      # build, then require it byte-identical to orig/EMONKEY.EXE
-make compare    # build, then compare routine by routine (below)
+make            # -> build/pascal/EMONKEY/EMONKEY.EXE and build/pascal/CMONKEY/CMONKEY.EXE (+ .MAP, TPC.LOG)
+make check      # build, then require both byte-identical to orig/EMONKEY.EXE and orig/CMONKEY.EXE
+make compare    # build, then compare both routine by routine (below)
 make test       # the test suite
 make resources  # decode orig/MONKEY.RSC into build/resources/
-make run        # build, then play it in DOSBox-X (from build/run/, so orig/ is never written to)
+make run        # build, then play the EGA build in DOSBox-X (from build/run/, so orig/ is never written to)
+make run GAME=CMONKEY   # the same for the CGA build, on an emulated CGA card
 make clean      # remove build/
 ```
 
@@ -104,6 +108,7 @@ yet identical.
 ```sh
 scripts/tpcmp build/pascal/EMONKEY/EMONKEY.EXE --gate        # summary; --gate also compares the files raw
 scripts/tpcmp build/pascal/EMONKEY/EMONKEY.EXE --diff 1000:0000
+scripts/tpcmp build/pascal/CMONKEY/CMONKEY.EXE --module CMONKEY --gate   # the CGA build, against symbols/CMONKEY/
 ```
 
 `src/pascal/harness/` holds small programs that link one unit at a time against the game's exact set of

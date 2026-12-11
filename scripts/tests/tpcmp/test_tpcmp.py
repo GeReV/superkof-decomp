@@ -363,3 +363,42 @@ def test_cmonkey_entry_maps_annotations(tmp_path):
               "spr_ConvertImage", "spr_MaskColours", "hud_ConvertDigitFont"):
         assert n in main.values(), n
     assert f"-- {len(names)}/{len(names)} equal, {len(names)} exact" in r.stdout, r.stdout
+
+
+def test_cmonkey_is_byte_identical(tmp_path):
+    """The rebuilt CMONKEY.EXE (the CGA build: CMONKEY.PAS, same sources with CGA defined) is the original, byte for
+    byte (2026-12-11); every routine and segment EXACT."""
+    o = tmp_path / "CMONKEY"
+    r = subprocess.run([str(PASBUILD), str(REPO / "src/pascal/CMONKEY.PAS"), "--out", str(o)],
+                       capture_output=True, text=True, timeout=300)
+    assert r.returncode == 0, r.stderr
+    assert (o / "CMONKEY.EXE").read_bytes() == (REPO / "orig/CMONKEY.EXE").read_bytes()
+    r = subprocess.run([str(TPCMP), str(o / "CMONKEY.EXE"), "--module", "CMONKEY", "--gate", *[a for g in (
+        "MAIN", "RSC", "SOUND", "KBD", "CGA", "DOS", "CRT", "SYSTEM") for a in ("--segment", g)]],
+                       capture_output=True, text=True, timeout=300)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "-- 114/114 equal, 114 exact" in r.stdout and "GATE: files identical" in r.stdout, r.stdout
+
+
+def test_rtl_rawcheck_cmonkey(tmp_path):
+    """The raw runtime check against CMONKEY: RTL0C's runtime differs only by relocations and one shift per region
+    (constants +80h and variables -226h relative to EMONKEY's); one flipped byte is caught."""
+    o = tmp_path / "RTL0C"
+    r = subprocess.run([str(PASBUILD), str(REPO / "src/pascal/harness/RTL0C.PAS"), "--out", str(o)],
+                       capture_output=True, text=True, timeout=300)
+    assert r.returncode == 0, r.stderr
+    check = REPO / "scripts/rtl-rawcheck"
+    r = subprocess.run([str(check), "--module", "CMONKEY", str(o / "RTL0C.EXE")],
+                       capture_output=True, text=True, timeout=120)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "DOS     identical" in r.stdout and "SYSTEM  reloc 3, const 86, var 9" in r.stdout, r.stdout
+    assert "shift const: +05a6" in r.stdout and "shift var: +d1e2" in r.stdout, r.stdout
+    exe = bytearray((o / "RTL0C.EXE").read_bytes())
+    hdr = int.from_bytes(exe[8:10], "little") * 16
+    m = re.search(r"^ *([0-9A-F]{5})H [0-9A-F]{5}H [0-9A-F]{5}H CRT ", (o / "RTL0C.MAP").read_text(), re.M)
+    assert m, "no CRT segment in RTL0C.MAP"
+    exe[hdr + int(m.group(1), 16) + 0x100] ^= 1        # a byte inside CRT
+    (o / "RTL0C.EXE").write_bytes(exe)
+    r = subprocess.run([str(check), "--module", "CMONKEY", str(o / "RTL0C.EXE")],
+                       capture_output=True, text=True, timeout=120)
+    assert r.returncode == 1 and "UNEXPLAINED CRT+0100" in r.stdout, r.stdout
