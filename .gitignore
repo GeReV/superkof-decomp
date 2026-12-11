@@ -7,6 +7,10 @@
 !/Makefile
 !/symbols/
 
+!/docs/
+/docs/*
+!/docs/PROGRAM.md
+
 !/src/
 /src/*
 !/src/pascal/

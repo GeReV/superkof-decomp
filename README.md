@@ -17,6 +17,7 @@ Put them in `orig/` at the repository root (that directory is git-ignored).
 
 | path | what |
 |---|---|
+| `docs/PROGRAM.md` | how the game works: start-up, the game cycle, levels and lives, one frame, keys, content, known defects |
 | `src/pascal/EMONKEY.PAS` | the main program: shared types, typed constants and variables at their original addresses, a `forward` declaration for every routine, and the statement part |
 | `src/pascal/M1.INC` … `M5.INC` | the main program's routines, in their original address order |
 | `src/pascal/RSC.PAS` | unit: the `MONKEY.RSC` resource loader |
