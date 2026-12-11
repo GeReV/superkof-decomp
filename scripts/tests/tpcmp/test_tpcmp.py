@@ -125,7 +125,7 @@ def _kbd_variant(tmp_path, edit):
     """Copy KBD.PAS + the harness into tmp, apply edit(text) to KBD.PAS, build K_KBD there."""
     d = tmp_path / "src"
     d.mkdir()
-    for p in (REPO / "src/pascal/harness").glob("*.PAS"):
+    for p in [*(REPO / "src/pascal/harness").glob("*.PAS"), *(REPO / "src/pascal/harness").glob("*.INC")]:
         (d / p.name).write_bytes(p.read_bytes())
     (d / "KBD.PAS").write_text(edit((REPO / "src/pascal/KBD.PAS").read_text()))
     o = tmp_path / "out"
@@ -192,7 +192,7 @@ def test_code_segment_string_is_routine_relative(tmp_path):
     keeps it EQUAL."""
     d = tmp_path / "src"
     d.mkdir()
-    for p in (REPO / "src/pascal/harness").glob("*.PAS"):
+    for p in [*(REPO / "src/pascal/harness").glob("*.PAS"), *(REPO / "src/pascal/harness").glob("*.INC")]:
         (d / p.name).write_bytes(p.read_bytes())
     t = (REPO / "src/pascal/RSC.PAS").read_text()
     t = t.replace("{ FUNCTION: EMONKEY 177d:0025 rsc_Open }",
@@ -295,3 +295,19 @@ def test_census_side_reads_cmonkey():
     assert c.label_name[0x0554] == "kbd_ScanToAscii" and c.init_end == 0x05EA
     assert c.dgroup_bytes(0x0554, 0x0554 + 84) == (REPO / "orig/EMONKEY.EXE").read_bytes()[
         0x480 + (0x1A0E - 0x1000) * 16 + 0x04D4:][:84]
+
+
+def test_rtl0c_runtime_is_cmonkeys(tmp_path):
+    """Step 0 for the CGA build: RTL0C (RtlSetC: EMONKEY's runtime set without Dos.Intr) links a Dos, Crt and
+    System equal to CMONKEY's, and the raw byte walk explains every difference."""
+    o = tmp_path / "RTL0C"
+    r = subprocess.run([str(PASBUILD), str(REPO / "src/pascal/harness/RTL0C.PAS"), "--out", str(o)],
+                       capture_output=True, text=True, timeout=300)
+    assert r.returncode == 0, r.stderr
+    r = subprocess.run([str(TPCMP), str(o / "RTL0C.EXE"), "--module", "CMONKEY", "--no-routines",
+                        "--segment", "DOS", "--segment", "CRT", "--segment", "SYSTEM"],
+                       capture_output=True, text=True, timeout=300)
+    assert r.returncode == 0, r.stdout + r.stderr
+    r = subprocess.run([str(REPO / "scripts/rtl-rawcheck"), str(o / "RTL0C.EXE"), "--module", "CMONKEY"],
+                       capture_output=True, text=True, timeout=120)
+    assert r.returncode == 0, r.stdout + r.stderr
