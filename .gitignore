@@ -9,11 +9,16 @@
 !/src/
 /src/*
 !/src/pascal/
-/src/pascal/harness/
 
 !/scripts/
 /scripts/*
 !/scripts/rsc-dump
+!/scripts/pasbuild
+!/scripts/tpcmp
+!/scripts/lib/
+!/scripts/tests/
 
 # Tool-local state that can appear inside allowed directories.
 .claude/
+__pycache__/
+.pytest_cache/

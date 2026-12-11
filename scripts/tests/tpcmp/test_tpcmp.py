@@ -1,0 +1,234 @@
+"""tpcmp tests: real TPC 6.0 builds of the fixtures under fixtures/{a,b,c,d}."""
+import os
+import re
+import subprocess
+from pathlib import Path
+
+import pytest
+
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parents[2]
+FIX = HERE / "fixtures"
+TPCMP = REPO / "scripts/tpcmp"
+PASBUILD = REPO / "scripts/pasbuild"
+
+
+@pytest.fixture(scope="session")
+def builds(tmp_path_factory):
+    root = Path(os.environ.get("TPCMP_FIXTURE_OUT") or tmp_path_factory.mktemp("fix"))
+    out = {}
+    for name, d in (("a", "a"), ("a2", "a"), ("b", "b"), ("c", "c"), ("d", "d")):
+        o = root / name
+        r = subprocess.run([str(PASBUILD), str(FIX / d / "FIX.PAS"), "--out", str(o)],
+                           capture_output=True, text=True, timeout=300)
+        assert r.returncode == 0, r.stderr
+        out[name] = o / "FIX.EXE"
+    return out
+
+
+def tpcmp(new, orig_exe, orig_dir, new_dir, *extra):
+    r = subprocess.run([str(TPCMP), str(new), "--orig-exe", str(orig_exe), "--orig-src", str(orig_dir),
+                        "--src", str(new_dir), *extra], capture_output=True, text=True, timeout=300)
+    return r.returncode, r.stdout + r.stderr
+
+
+def rows(out):
+    return {ln.split()[0]: ln.split()[-1] for ln in out.splitlines() if re.match(r"[0-9a-f]{4}:[0-9a-f]{4} ", ln)}
+
+
+def test_identical(builds):
+    rc, out = tpcmp(builds["a2"], builds["a"], FIX / "a", FIX / "a", "--gate")
+    assert rc == 0, out
+    assert rows(out) == {"0001:0000": "EXACT", "0001:0010": "EXACT", "0001:0020": "EXACT", "0001:0030": "EXACT"}
+    assert "GATE: files identical" in out
+
+
+def test_one_insn_changed(builds):
+    rc, out = tpcmp(builds["b"], builds["a"], FIX / "a", FIX / "b", "--diff", "Total")
+    assert rc == 1, out
+    r = rows(out)
+    assert r["0001:0000"] == r["0001:0010"] == r["0001:0030"] == "EXACT"
+    assert r["0001:0020"].endswith("%")
+    # the changed operand shows as a DS mismatch line (Table[1] vs Table[2])
+    assert any(ln.startswith("~") or ln.startswith("-") for ln in out.split("== 0001:0020")[1].splitlines())
+
+
+def test_reloc_masked(builds):
+    rc, out = tpcmp(builds["c"], builds["a"], FIX / "a", FIX / "c")
+    assert rc == 0, out
+    r = rows(out)
+    assert set(r.values()) <= {"EXACT", "EQUAL"}
+    assert "EQUAL" in r.values()  # System's paragraph (and DGROUP) moved: equal only after normalising
+    rc, out = tpcmp(builds["c"], builds["a"], FIX / "a", FIX / "c", "--gate")
+    assert rc == 1 and "GATE: files differ" in out
+
+
+def test_missing_code(builds):
+    rc, out = tpcmp(builds["d"], builds["a"], FIX / "a", FIX / "d")
+    assert rc == 3
+    assert "Orphan" in out and "owns no code lines" in out
+
+
+def test_missing_code_allowed_is_listed(builds):
+    """--allow-dropped (work in progress): the routine is listed as DROPPED, never silently skipped."""
+    rc, out = tpcmp(builds["d"], builds["a"], FIX / "a", FIX / "d", "--allow-dropped")
+    assert "DROPPED" in out and "Orphan" in out, out
+
+
+def test_census_side_reads_original():
+    """The census side pairs the original's own routines with themselves: KBD keys exist, ends are sane."""
+    import sys
+    sys.path.insert(0, str(REPO / "scripts/lib"))
+    from tpcmp import sides
+    c = sides.CensusSide(REPO / "orig/EMONKEY.EXE", REPO / "symbols/functions.csv",
+                         REPO / "symbols/segments.csv", REPO / "symbols/data.csv")
+    k = {r.key: (r.start, r.end) for r in c.routines.values() if r.seg == "KBD"}
+    assert k == {"17b1:0000": (0, 0xaa), "17b1:00aa": (0xaa, 0xd2), "17b1:00d2": (0xd2, 0xe4),
+                 "17b1:00e4": (0xe4, 0x120), "17b1:0120": (0x120, 0x164), "17b1:0164": (0x164, 0x180),
+                 "17b1:0180": (0x180, 0x190)}
+
+
+def test_milestones_regression(tmp_path):
+    """Step 0 and the four game units stay at 100%: guards every normaliser change against the real game."""
+    for prog, extra in (("RTL0", ["--no-routines"]), ("K_KBD", ["--only", "KBD", "--segment", "KBD"]),
+                        ("K_SND", ["--only", "SOUND", "--segment", "SOUND"]),
+                        ("K_RSC", ["--only", "RSC", "--segment", "RSC"]),
+                        ("K_EGA", ["--only", "EGA", "--segment", "EGA"])):
+        o = tmp_path / prog
+        r = subprocess.run([str(PASBUILD), str(REPO / f"src/pascal/harness/{prog}.PAS"), "--out", str(o)],
+                           capture_output=True, text=True, timeout=300)
+        assert r.returncode == 0, r.stderr
+        r = subprocess.run([str(TPCMP), str(o / f"{prog}.EXE"), "--src", str(REPO / "src/pascal/harness"),
+                            "--segment", "DOS", "--segment", "CRT", "--segment", "SYSTEM", *extra],
+                           capture_output=True, text=True, timeout=300)
+        assert r.returncode == 0, r.stdout + r.stderr
+        assert "-- " in r.stdout and " 0/" not in r.stdout, r.stdout
+
+
+def test_whole_game_is_byte_identical(tmp_path):
+    """The rebuilt EMONKEY.EXE is the original, byte for byte (2026-12-10); every routine EXACT."""
+    o = tmp_path / "EMONKEY"
+    r = subprocess.run([str(PASBUILD), str(REPO / "src/pascal/EMONKEY.PAS"), "--out", str(o)],
+                       capture_output=True, text=True, timeout=300)
+    assert r.returncode == 0, r.stderr
+    assert (o / "EMONKEY.EXE").read_bytes() == (REPO / "orig/EMONKEY.EXE").read_bytes()
+    r = subprocess.run([str(TPCMP), str(o / "EMONKEY.EXE"), "--gate", *[a for g in (
+        "MAIN", "RSC", "SOUND", "KBD", "EGA", "DOS", "CRT", "SYSTEM") for a in ("--segment", g)]],
+                       capture_output=True, text=True, timeout=300)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "-- 110/110 equal, 110 exact" in r.stdout and "GATE: files identical" in r.stdout, r.stdout
+
+
+# ---- final-review fixes (2026-12-10) -------------------------------------------------------
+
+def _kbd_variant(tmp_path, edit):
+    """Copy KBD.PAS + the harness into tmp, apply edit(text) to KBD.PAS, build K_KBD there."""
+    d = tmp_path / "src"
+    d.mkdir()
+    for p in (REPO / "src/pascal/harness").glob("*.PAS"):
+        (d / p.name).write_bytes(p.read_bytes())
+    (d / "KBD.PAS").write_text(edit((REPO / "src/pascal/KBD.PAS").read_text()))
+    o = tmp_path / "out"
+    r = subprocess.run([str(PASBUILD), str(d / "K_KBD.PAS"), "--out", str(o)],
+                       capture_output=True, text=True, timeout=300)
+    assert r.returncode == 0, r.stderr
+    return d, o / "K_KBD.EXE"
+
+
+def _kbd_cmp(d, exe, *extra):
+    r = subprocess.run([str(TPCMP), str(exe), "--src", str(d), "--only", "KBD", *extra],
+                       capture_output=True, text=True, timeout=300)
+    return r.returncode, r.stdout + r.stderr
+
+
+def test_wrong_typed_constant_object(tmp_path):
+    """C1: a reference to a different typed constant must not be EQUAL via a self-validating shift."""
+    d, exe = _kbd_variant(tmp_path, lambda t: t.replace(
+        "Caps, Num, Scroll }", "Caps, Num, Scroll }\n  Wrong: set of Byte = [1];").replace(
+        "in NoBufferSet)", "in Wrong)"))
+    rc, out = _kbd_cmp(d, exe)
+    assert rc == 1, out
+    assert rows(out)["17b1:0000"] != "EQUAL", out
+
+
+def test_typed_constant_bytes(tmp_path):
+    """C1b: a typed constant's initial bytes are compared (spec 5.3 Data)."""
+    d, exe = _kbd_variant(tmp_path, lambda t: t.replace("[29, 42, 54, 56, 58, 69, 70]", "[1, 2, 3]"))
+    rc, out = _kbd_cmp(d, exe)
+    assert rc == 1, out
+    assert "kbd_NoBufferSet" in out and "DATA MISMATCH" in out, out
+
+
+def test_unlinked_section_not_compared(tmp_path):
+    """Smart linking drops a whole declaration section nobody references: K_KBD never touches the
+    ScanToAscii section, so its typed constants are 'not linked', not a DATA MISMATCH."""
+    d, exe = _kbd_variant(tmp_path, lambda t: t)
+    rc, out = _kbd_cmp(d, exe, "--segment", "SYSTEM")  # SYSTEM teaches a MAIN/const-like shift
+    assert rc == 0, out
+    assert "DATA MISMATCH" not in out, out
+    line = next(x for x in out.splitlines() if x.startswith("data not linked"))
+    assert "hs_ScanToAscii" in line and "kbd_CharToScan" in line, out
+
+
+def test_unmatched_bounds_previous_routine(tmp_path):
+    """Rebuild-only code after a routine must not be counted as that routine's tail."""
+    def add(marker):
+        def edit(t):
+            extra = (marker + "procedure Extra; begin Port[$60] := 1 end;\n\n"
+                     "{ FUNCTION: EMONKEY 17b1:0180 kbd_UnitInit }\nbegin\n  Install;\n  Extra;\nend.")
+            i = t.index("{ FUNCTION: EMONKEY 17b1:0180 kbd_UnitInit }")
+            return t[:i] + extra + "\n"
+        return edit
+    for marker, want in (("", "%"), ("{ UNMATCHED: EMONKEY Extra }\n", "EQUAL")):
+        (tmp_path / str(len(marker))).mkdir()
+        d, exe = _kbd_variant(tmp_path / str(len(marker)), add(marker))
+        rc, out = _kbd_cmp(d, exe)
+        assert rows(out)["17b1:0164"].endswith(want), out
+
+
+def test_code_segment_string_is_routine_relative(tmp_path):
+    """`mov di,ofs; push cs` addresses a string literal stored just before the routine: compared
+    relative to the routine, so moving the whole routine (here: rebuild-only code in front of it)
+    keeps it EQUAL."""
+    d = tmp_path / "src"
+    d.mkdir()
+    for p in (REPO / "src/pascal/harness").glob("*.PAS"):
+        (d / p.name).write_bytes(p.read_bytes())
+    t = (REPO / "src/pascal/RSC.PAS").read_text()
+    t = t.replace("{ FUNCTION: EMONKEY 177d:0025 rsc_Open }",
+                  "{ UNMATCHED: EMONKEY Extra }\nprocedure Extra; begin Port[$60] := 1 end;\n\n"
+                  "{ FUNCTION: EMONKEY 177d:0025 rsc_Open }")
+    t = t.replace("{ FUNCTION: EMONKEY 177d:018b rsc_UnitInit }\nbegin\nend.",
+                  "{ FUNCTION: EMONKEY 177d:018b rsc_UnitInit }\nbegin\n  Extra;\nend.")
+    (d / "RSC.PAS").write_text(t)
+    o = tmp_path / "out"
+    r = subprocess.run([str(PASBUILD), str(d / "K_RSC.PAS"), "--out", str(o)],
+                       capture_output=True, text=True, timeout=300)
+    assert r.returncode == 0, r.stderr
+    r = subprocess.run([str(TPCMP), str(o / "K_RSC.EXE"), "--src", str(d), "--only", "RSC", "--segment", "SYSTEM"],
+                       capture_output=True, text=True, timeout=300)
+    assert rows(r.stdout)["177d:0025"] == "EQUAL", r.stdout
+
+
+def test_nothing_compared_is_an_error(builds):
+    """I1: zero routines and zero segments, or an --only naming no rebuild segment, is exit 3."""
+    r = subprocess.run([str(TPCMP), str(builds["a"]), "--orig-exe", str(builds["a"]), "--orig-src",
+                        str(FIX / "a"), "--src", str(FIX / "a"), "--only", "NOSUCH"],
+                       capture_output=True, text=True, timeout=300)
+    assert r.returncode == 3, r.stdout + r.stderr
+
+
+def test_source_changed_after_build(tmp_path):
+    """I2: annotations read from a source other than the one compiled -> exit 3, never a mispairing."""
+    d, exe = _kbd_variant(tmp_path, lambda t: t)
+    (d / "KBD.PAS").write_text("\n" * 25 + (d / "KBD.PAS").read_text())
+    rc, out = _kbd_cmp(d, exe)
+    assert rc == 3, out
+    assert "KBD.PAS" in out, out
+
+
+def test_src_dir_wins_over_repo(tmp_path):
+    """I2: a --src copy of a unit is the one annotations are read from (as pasbuild compiles it)."""
+    d, exe = _kbd_variant(tmp_path, lambda t: "{ shifted }\n" * 25 + t)
+    rc, out = _kbd_cmp(d, exe)
+    assert rc == 0, out

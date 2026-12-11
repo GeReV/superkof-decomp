@@ -23,6 +23,7 @@ Put them in `orig/` at the repository root (that directory is git-ignored).
 | `src/pascal/SOUND.PAS` | unit: PC-speaker tunes driven from the timer interrupt (INT 1Ch) |
 | `src/pascal/KBD.PAS` | unit: the keyboard interrupt handler (INT 9) |
 | `src/pascal/EGA.PAS` | unit: EGA mode 0Dh graphics (register access, page flipping, planar and masked blits, filled rectangles; also a PC-speaker sweep) |
+| `scripts/pasbuild`, `scripts/tpcmp` | build a program of `src/pascal`; compare a build with the original (see Building) |
 | `scripts/rsc-dump` | decodes `MONKEY.RSC` into PNG images and a JSON inventory |
 | `symbols/` | the original executable's symbol table: every routine and named data object, by address (see `symbols/README.md`) |
 
@@ -52,8 +53,52 @@ with an error rather than rendering garbage.
 
 ## Building
 
-Building needs Turbo Pascal 6.0 and DOSBox-X, which are not distributed here. The build and comparison tools
-will be added in a later commit.
+The build runs Borland's command-line compiler under DOSBox-X. Neither is distributed here.
+
+You need:
+
+- [uv](https://docs.astral.sh/uv/), which runs the Python tools and fetches their one dependency (capstone, for `tpcmp`);
+- Turbo Pascal 6.0, the 10-23-1990 release. Only two files are used. Put them in `toolchain/tp60-1990/`:
+
+  | file | sha256 |
+  |---|---|
+  | `TPC.EXE` | `2feaeb1bb125eccc44470755440098500fae8239fc74291da71b233f9445473d` |
+  | `TURBO.TPL` | `65079b04179d219cc7ef02ba6c4c344f43c8ab3e741b61eb1e992f4dc3156b33` |
+
+- DOSBox-X, as `toolchain/dosbox-x/dosbox-x`, or named by the `TPFIDB_DOSBOX` environment variable (tested with 2026.10.01). It only hosts the compiler, which it runs headless.
+
+```sh
+scripts/pasbuild src/pascal/EMONKEY.PAS     # -> build/pascal/EMONKEY/EMONKEY.EXE (+ .MAP, TPC.LOG)
+cmp build/pascal/EMONKEY/EMONKEY.EXE orig/EMONKEY.EXE && echo identical
+```
+
+### Comparing with the original
+
+`scripts/tpcmp` compares a build with the original routine by routine. It reports each one as EXACT (same
+bytes), EQUAL (same after relocations, call targets and data addresses are mapped through `symbols/`), or a
+match percentage, with an instruction diff on request. It is what guided the work while the build was not
+yet identical.
+
+```sh
+scripts/tpcmp build/pascal/EMONKEY/EMONKEY.EXE --gate        # summary; --gate also compares the files raw
+scripts/tpcmp build/pascal/EMONKEY/EMONKEY.EXE --diff 1000:0000
+```
+
+`src/pascal/harness/` holds small programs that link one unit at a time against the game's exact set of
+runtime routines (`RTLSET.PAS`). They were used to match each unit before the whole program was identical,
+and the tests still build them.
+
+### Tests
+
+```sh
+scripts/tests/tpcmp/run-tests
+```
+
+The suite builds the fixtures, the harnesses and the whole game, so it needs the toolchain and `orig/`.
+One test asserts that the build is byte-identical to `orig/EMONKEY.EXE`.
+
+`scripts/lib/tpbuild/` comes from the author's tp-fidb project and is published here under this
+repository's license.
 
 ## License
 

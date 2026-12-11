@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# run-tests — tpcmp's test suite (real TPC 6.0 builds of fixtures/ under the vendored DOSBox-X).
+# Usage: scripts/tests/tpcmp/run-tests [pytest args]
+# Exit: pytest's (0 all passed).
+set -uo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+exec timeout 900 uv run --no-project --with pytest --with capstone==5.0.7 \
+  pytest -q -p no:cacheprovider "$here/test_tpcmp.py" "$@"

@@ -1,0 +1,170 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["capstone==5.0.7"]
+# ///
+# tpcmp — compare a Turbo Pascal rebuild against the original EMONKEY.EXE, routine by routine.
+#
+# Why it exists: the Pascal rebuild (src/pascal) aims at a byte-identical EMONKEY.EXE. A raw
+# file diff reads "different" until the very last byte lines up, so it cannot guide the work.
+# tpcmp is this project's reccmp: it pairs each `{ FUNCTION: EMONKEY ssss:oooo name }`
+# annotated routine with the original (symbols/functions.csv), turns segment fixups, call targets and
+# DGROUP addresses into symbols, and scores each routine. reccmp itself is PE/PDB-only.
+#
+# Usage:
+#   scripts/tpcmp build/pascal/K_KBD/K_KBD.EXE --only KBD          # summary table, exit 0 = all equal
+#   scripts/tpcmp build/pascal/K_KBD/K_KBD.EXE --diff 17b1:00aa     # side-by-side instruction diff
+#   scripts/tpcmp build/pascal/EMONKEY/EMONKEY.EXE --gate           # + raw whole-file comparison
+#   scripts/tpcmp NEW.EXE --orig-exe OLD.EXE --orig-src DIR --src DIR   # rebuild vs rebuild (tests)
+#   scripts/tpcmp NEW.EXE --csv report.csv
+#   scripts/tpcmp build/pascal/RTL0/RTL0.EXE --no-routines --segment DOS --segment CRT --segment SYSTEM
+#
+# The rebuild's map is NEW.MAP beside the EXE unless --map is given. Annotations are read from
+# the --src dirs first, then src/pascal (first wins, as the copy pasbuild compiled), and every
+# linked annotated file must match pasbuild's SOURCES.csv beside the EXE (else exit 3).
+# Also printed: each learned DGROUP shift with its support (UNVERIFIED below 2 distinct
+# addresses: then a reference passes only if its typed constant's bytes are identical), and the
+# typed constants of GLOBAL annotations compared byte-wise. Status per routine: EXACT (raw bytes equal), EQUAL (equal after
+# normalisation), or a match percentage. Calls into DOS/CRT/SYSTEM compare as SEG:offset, so they
+# are equal only if the runtime links identically (see src/pascal/harness/RTLSET.PAS).
+#
+# Exit codes: 0 every compared routine EXACT/EQUAL, no data mismatch (and, with --gate, files
+#             identical); 1 any mismatch or DS-map conflict; 2 usage error; 3 input error
+#             (unparsable map, annotation without code, annotated address unknown to the
+#             original side, source differs from the compiled one, nothing to compare).
+import argparse
+import csv
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parent
+sys.path.insert(0, str(HERE / "lib"))
+
+from tpcmp import compare, sides, tpmap  # noqa: E402
+from tpcmp.mz import MzError  # noqa: E402
+
+SYMBOLS = REPO / "symbols"
+
+
+class _Parser(argparse.ArgumentParser):
+    def error(self, message):
+        self.print_usage(sys.stderr)
+        print(f"tpcmp: {message}", file=sys.stderr)
+        sys.exit(2)
+
+
+def main(argv):
+    ap = _Parser(prog="tpcmp", description="Compare a TP rebuild with the original, per routine.")
+    ap.add_argument("exe", type=Path, help="rebuild EXE")
+    ap.add_argument("--map", type=Path, help="rebuild /GD map (default: EXE with .MAP)")
+    ap.add_argument("--src", type=Path, action="append", default=[],
+                    help="annotated source dir (repeatable; src/pascal always included)")
+    ap.add_argument("--only", help="compare only routines in this rebuild segment (e.g. KBD)")
+    ap.add_argument("--no-routines", action="store_true", help="compare only the --segment units")
+    ap.add_argument("--allow-dropped", action="store_true",
+                    help="work in progress: list annotated routines smart linking dropped (nothing calls "
+                         "them yet) instead of refusing (exit 3); never for a final report")
+    ap.add_argument("--diff", action="append", default=[], metavar="KEY|NAME",
+                    help="print the instruction diff of a routine (repeatable; 'all' for every one)")
+    ap.add_argument("--segment", action="append", default=[], metavar="NAME",
+                    help="also compare a whole segment as one unit (e.g. SYSTEM; repeatable)")
+    ap.add_argument("--csv", type=Path, help="write the per-routine report here")
+    ap.add_argument("--gate", action="store_true", help="also compare the two files raw")
+    ap.add_argument("--orig", type=Path, default=REPO / "orig/EMONKEY.EXE")
+    ap.add_argument("--funcs", type=Path, default=SYMBOLS / "functions.csv")
+    ap.add_argument("--data", type=Path, default=SYMBOLS / "data.csv")
+    ap.add_argument("--segments", type=Path, default=SYMBOLS / "segments.csv")
+    ap.add_argument("--orig-exe", type=Path, help="fixture mode: original is another TPC build")
+    ap.add_argument("--orig-map", type=Path)
+    ap.add_argument("--orig-src", type=Path, action="append", default=[])
+    args = ap.parse_args(argv)
+
+    try:
+        src = args.src + [REPO / "src/pascal"]  # --src first: the copy pasbuild compiled wins
+        if args.orig_exe:
+            if not args.orig_src:
+                ap.error("--orig-exe needs --orig-src")
+            orig = sides.BuildSide(args.orig_exe, args.orig_map or args.orig_exe.with_suffix(".MAP"),
+                                   args.orig_src)
+            new = sides.BuildSide(args.exe, args.map or args.exe.with_suffix(".MAP"), args.src,
+                                  None, args.allow_dropped)
+        else:
+            orig = sides.CensusSide(args.orig, args.funcs, args.segments, args.data)
+            new = sides.BuildSide(args.exe, args.map or args.exe.with_suffix(".MAP"), src, "EMONKEY",
+                                  args.allow_dropped)
+            orig.owner_of = {g.off: new.file_seg[g.file] for g in new.globals if g.seg == 0x1A0E}
+        if args.only and args.only.upper() not in {r.seg for r in new.routines.values()}:
+            raise sides.SideError(f"--only {args.only}: no annotated routine of this build is in that segment")
+        keys = [] if args.no_routines else sorted(
+            k for k, r in new.routines.items() if args.only is None or r.seg == args.only.upper())
+        missing = [k for k in keys if k not in orig.routines]
+        if missing:
+            raise sides.SideError("annotated address(es) unknown to the original side: " + ", ".join(missing))
+        for k in keys:
+            if orig.routines[k].seg != new.routines[k].seg:
+                raise sides.SideError(f"{k}: segment {new.routines[k].seg} in the rebuild, "
+                                      f"{orig.routines[k].seg} in the original")
+        segs = [g.upper() for g in args.segment]
+        for g in segs:
+            orig.seg_base(g), new.seg_base(g)  # KeyError -> exit 3
+        if not keys and not segs:
+            raise sides.SideError("nothing to compare (no annotated routine linked, no --segment)")
+        cmp_ = compare.Comparison(orig, new, keys, segs)
+    except (sides.SideError, tpmap.MapError, MzError, OSError, KeyError, ValueError) as e:
+        print(f"tpcmp: {e}", file=sys.stderr)
+        return 3
+
+    results = cmp_.results()
+    bad = 0
+    print(f"{'routine':<10} {'name':<28} {'orig':>5} {'new':>5}  status")
+    for r in results:
+        status = ("EXACT" if r.exact else "EQUAL") if r.equal else f"{100 * r.ratio:5.1f}%"
+        bad += not r.equal
+        print(f"{r.key:<10} {r.name[:28]:<28} {r.orig_size:>5} {r.new_size:>5}  {status}")
+    n_eq = sum(r.equal for r in results)
+    print(f"-- {n_eq}/{len(results)} equal, {sum(r.exact for r in results)} exact")
+    for c in cmp_.conflicts:
+        print(f"DS-MAP CONFLICT: {c}")
+    for line in cmp_.shifts_report():
+        print(f"dgroup {line}")
+    checked, dbad, dunchecked, dunlinked = cmp_.data_check(new.globals, new.file_seg)
+    print(f"data: {checked} typed constant(s) compared, {len(dbad)} mismatched, "
+          f"{len(dunchecked)} unchecked (no learned shift)" + (": " + ", ".join(dunchecked) if dunchecked else ""))
+    if dunlinked:
+        print(f"data not linked (section dropped by smart linking): {', '.join(dunlinked)}")
+    for n in dbad:
+        print(f"DATA MISMATCH: {n}")
+    print(f"source provenance: {new.provenance}")
+    if new.dropped:
+        print(f"DROPPED (annotated, no code in this build; not compared): {len(new.dropped)}: "
+              + ", ".join(new.dropped))
+    if new.unlinked:
+        print(f"not linked in this build (skipped): {', '.join(sorted(new.unlinked))}")
+    for want in args.diff:
+        for r in results:
+            if want == "all" or want.lower() in (r.key, r.name.lower()):
+                print(f"\n== {r.key} {r.name}")
+                print("\n".join(r.diff))
+    if args.csv:
+        args.csv.parent.mkdir(parents=True, exist_ok=True)
+        with open(args.csv, "w", newline="") as fh:
+            w = csv.writer(fh)
+            w.writerow(["routine", "name", "orig_size", "new_size", "exact", "equal", "ratio"])
+            for r in results:
+                w.writerow([r.key, r.name, r.orig_size, r.new_size, int(r.exact), int(r.equal), f"{r.ratio:.4f}"])
+    rc = 1 if bad or cmp_.conflicts or dbad else 0
+    if args.gate:
+        regions = compare.gate(orig.mz.raw, new.mz.raw)
+        if regions:
+            rc = 1
+            print(f"GATE: files differ in {len(regions)} region(s) "
+                  f"(sizes {len(orig.mz.raw)} / {len(new.mz.raw)}); first: " +
+                  ", ".join(f"{a:05x}-{b:05x}" for a, b in regions[:8]))
+        else:
+            print("GATE: files identical")
+    return rc
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
