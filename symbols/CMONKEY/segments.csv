@@ -1,0 +1,10 @@
+orig_seg,name,label_prefix,init_end,note
+1000,MAIN,,,program CMONKEY
+1792,RSC,rsc_,,MONKEY.RSC loader
+17ac,SOUND,snd_,,sound (INT 1Ch)
+17c6,KBD,kbd_,,keyboard (INT 9)
+17df,DOS,Dos_,,Dos (smart-linked subset: GetIntVec and SetIntVec only)
+17e2,CGA,cga_,,CGA graphics
+1829,CRT,Crt_,,Crt
+188b,SYSTEM,System_,,System
+19cb,DATA,,05ea,DGROUP

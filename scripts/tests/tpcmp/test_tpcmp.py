@@ -278,3 +278,20 @@ def test_annotations_keyed_by_module(tmp_path):
     assert "-- 7/7 equal" in out, out
     rc, out = _kbd_cmp(d, exe, "--module", "EMONKEY", *tables)
     assert rc == 3 and "no annotated routine" in out, out
+
+
+def test_census_side_reads_cmonkey():
+    """symbols/CMONKEY/ loads against orig/CMONKEY.EXE: every routine, KBD at the EMONKEY offsets in 17c6, and
+    kbd_ScanToAscii's typed constant 0x80 higher (the CGA build's extra tunes sit at 043e, before KBD's)."""
+    import sys
+    sys.path.insert(0, str(REPO / "scripts/lib"))
+    from tpcmp import sides
+    s = REPO / "symbols/CMONKEY"
+    c = sides.CensusSide(REPO / "orig/CMONKEY.EXE", s / "functions.csv", s / "segments.csv", s / "data.csv")
+    with open(s / "functions.csv") as fh:
+        assert len(c.routines) == sum(1 for _ in fh) - 1 == 246
+    k = sorted(r.key for r in c.routines.values() if r.seg == "KBD")
+    assert k == ["17c6:0000", "17c6:00aa", "17c6:00d2", "17c6:00e4", "17c6:0120", "17c6:0164", "17c6:0180"]
+    assert c.label_name[0x0554] == "kbd_ScanToAscii" and c.init_end == 0x05EA
+    assert c.dgroup_bytes(0x0554, 0x0554 + 84) == (REPO / "orig/EMONKEY.EXE").read_bytes()[
+        0x480 + (0x1A0E - 0x1000) * 16 + 0x04D4:][:84]

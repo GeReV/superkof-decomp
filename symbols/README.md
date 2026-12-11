@@ -1,6 +1,17 @@
 # Symbols of the original executables
 
-One directory per executable: `EMONKEY/` (the EGA build). Each holds the three files below.
+One directory per executable: `EMONKEY/` (the EGA build) and `CMONKEY/` (the CGA build). Each holds the three
+files below.
+
+`CMONKEY/` was derived from `EMONKEY/` (2026-12-11), not from a separate analysis. The two builds' routines were paired
+by aligning their instruction streams, segment by segment. In the main program, the routine sequence was aligned
+by body similarity, since both builds emit routines in source order. Routines with no EGA counterpart have provisional
+names (`main_<offset>`, `cga_<offset>`) until they are read.
+- **Data labels:** a typed constant is placed by byte equality. The CGA build has 128 bytes of extra main-program
+  tunes at `19cb:043e`, so everything from `kbd_NoBufferSet` on sits 0x80 higher. A variable is placed by the
+  operands of aligned instructions, which must agree; the variable layouts differ (the EGA build's
+  `tile_VramOffset` and EGA-unit variables are absent).
+- **Not carried over:** labels with no confirming operand.
 
 Addresses are `segment:offset` as the program is loaded at segment `1000` (so DGROUP is `1a0e`), the
 same form as the `{ FUNCTION: … }` and `{ GLOBAL: … }` annotations in `src/pascal`.
