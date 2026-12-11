@@ -1,0 +1,493 @@
+program EMonkey;
+{ Super Kof (BUG Multisystem, 1991), EGA build: the main program, EMONKEY segment 1000 (CODE_0).
+
+  Layout: this file holds the shared declarations (types, typed constants, variables and a forward
+  declaration for every top-level routine); the routines themselves live in M1..M5.INC in address
+  order. The statement part is at the end of this file: TP refuses a statement part split
+  across files. Pascal emits code in source order, so the include
+  order IS the segment layout. Nested routines are written inside their parent (they take the
+  parent's frame as a hidden link word).
+  Compiles to a byte-identical EMONKEY.EXE (2026-12-10). Every array's index base and every
+  variable's type was decided by the original's code (evidence addresses in the comments and in
+  docs/rebuild/main-agents/); several differ from Ghidra's guesses.
+  Sources: docs/reading/EMONKEY.records.md, docs/census/EMONKEY.game-decomp-plates.c, the asm. }
+{$A+,S-}
+uses Crt, Dos, Ega, Kbd, Sound, Rsc;
+
+const
+  KIND_DOOR = 0; KIND_ITEM = 1; KIND_PLAYER = 2; KIND_UNUSED_3 = 3; KIND_DYING = 4;
+  KIND_PLAYER_DEAD = 5; KIND_BOUNCE_BLOCK = 6; KIND_HOMING_MISSILE = 7; KIND_SLOW_WALKER = 8;
+  KIND_CHASE_HOPPER = 9; KIND_PING_PONG_FIXTURE = 10; KIND_GROWING_FIXTURE = 11;
+  KIND_BOUNCING_BALL = 12; KIND_HOPPER = 13; KIND_BOMBER = 14; KIND_BOMB = 15;
+  KIND_FAST_WALKER = 16; KIND_PATROLLER = 17; KIND_CEILING_DROPPER = 18; KIND_HOMING_FLYER = 19;
+  KIND_BOUNCING_BLOB = 20; KIND_BOSS_L8 = 21; KIND_BOSS_L8_SEGMENT = 22; KIND_BOSS_L12 = 23;
+  KIND_BOSS_L12_RIDER = 24; KIND_FUSE = 25; KIND_BOSS_L20 = 26; KIND_BOSS_L16 = 27;
+  KIND_BOUNCING_FLYER = 28;
+
+type
+  TPos = array[1..2] of Integer;          { x, y }
+  PPos = ^TPos;                           { passes a whole record as a TPos (1ce9, 1d12, 1f9d) }
+  TImgDesc = record                       { one sprite frame: 4 planes interleaved }
+    Data: Pointer;
+    WidthBytes: Integer;                  { Integer: obj_ProbeGround adds it to X in 16 bits, compares signed }
+    Rows: Integer;
+  end;
+  TSprite = record                        { frame is 1-based }
+    Frame: array[1..13] of TImgDesc;
+    FrameCount: Byte;
+  end;
+  TTile = record                          { 514 bytes; tile_Set is 0-based }
+    case Byte of
+      0: (Frame: array[0..3, 0..3, 1..32] of Byte;   { [frame, plane] rows: 0df2..0e18 (f*80h + k*20h) }
+          FrameCount: Byte;
+          Attribute: Byte);
+      1: (Flat: array[0..3, 0..127] of Byte);        { [frame, plane*32 + byte]: 5b90..5bbf }
+  end;
+  TWarp = record
+    Level: Byte;
+    X, Y: Integer;
+  end;
+  TParallax = record
+    X, Y, BaseX: Integer;
+    Sprite: Byte;
+  end;
+  TShot = record
+    X, Y: Integer;
+    Image: Byte;
+    Dy, Dx: ShortInt;
+  end;
+  TBlock = record
+    Left, Top, Right, Bottom: Integer;
+    Class_: Byte;
+  end;
+  TTrailSlot = record
+    X, Y: Integer;
+    Frame: Byte;
+  end;
+  THiScore = record
+    Name: string[6];                      { CP862 Hebrew, visual order }
+    Score: Longint;
+  end;
+  TObject = record                        { 19 bytes; docs/decisions/EMONKEY.TObject-fields.csv }
+    X, Y: Integer;
+    Aux, Hp, GroundBlock, Sprite, Frame: Byte;
+    SavedDx, SavedDy, Dx, Dy: ShortInt;
+    BaseY: Integer;
+    Kind: ShortInt;                       { KIND_*; signed: obj_KindPoints[Kind] is CBW (1e9d) }
+    Persistent, CollClass, GroundClass: Byte;
+  end;
+  TSceneActor = record                   { attract scene; Pos: passed as TPos to spr_DrawClipped (2b4e) }
+    case Byte of
+      0: (X, Y: Integer;
+          Flag, Sprite, Frame: Byte;
+          Dy, Dx: ShortInt);
+      1: (Pos: TPos);
+  end;
+
+const
+  { GLOBAL: EMONKEY 1a0e:0002 tile_CachedOffset }
+  tile_CachedOffset: Longint = -1;
+  { GLOBAL: EMONKEY 1a0e:0006 scr_CachedPicture }
+  scr_CachedPicture: Longint = -1;
+  { GLOBAL: EMONKEY 1a0e:000a map_LevelMapOffset }
+  map_LevelMapOffset: array[1..20] of Longint = (
+    $29630, $29858, $29B34, $2A09A, $2A81C, $2AC92,
+    $2B2E8, $2B93E, $2B9F4, $2BE74, $2C416, $2C9AE,
+    $2CAAA, $2D254, $2D9D6, $2DFE6, $2E100, $2E620,
+    $2EC44, $2EF02);
+  { GLOBAL: EMONKEY 1a0e:005a tile_LevelSetOffset }
+  tile_LevelSetOffset: array[1..20] of Longint = (
+    $15CC3, $108E4, $108E4, $108E4, $12CC3, $12CC3,
+    $12CC3, $12CC3, $14D1C, $14D1C, $14D1C, $14D1C,
+    $16B7E, $16B7E, $16B7E, $16B7E, $188C9, $188C9,
+    $188C9, $188C9);
+  { GLOBAL: EMONKEY 1a0e:00aa hs_HebrewKeyMap }
+  hs_HebrewKeyMap: array[0..25] of Char = (        { 0-based, index Ord(C) - Ord('A'): 6f17 sub ax,41h; [di+00aa] }
+    #$99, #$90, #$81, #$82, #$97, #$8B, #$92, #$89, #$8F, #$87, #$8C, #$8A, #$96,
+    #$8E, #$8D, #$94, '/', #$98, #$83, #$80, #$85, #$84, '''', #$91, #$88, #$86);
+    { A..Z -> CP862 Hebrew letters of the SI-1452 layout: A=shin B=nun C=bet D=gimel E=qof F=kaf G=ayin H=yod
+      I=final nun J=het K=lamed L=final kaf M=tsadi N=mem O=final mem P=pe Q='/' R=resh S=dalet T=alef
+      U=vav V=he W='''' X=samekh Y=tet Z=zayin }
+  { GLOBAL: EMONKEY 1a0e:00c4 lvl_SpawnRateTable }
+  lvl_SpawnRateTable: array[1..20] of Byte = (
+    100, 30, 19, 18, 17, 16, 15, 100, 15, 15, 14, 100, 14, 14, 14, 100, 14, 14, 14, 100);
+  { GLOBAL: EMONKEY 1a0e:00d8 scr_MapTrail }
+  scr_MapTrail: array[2..16, 1..3] of Byte = (  { indexed by level 2..16 (1000:296c) }
+    (2, 100, 1), (4, 85, 1), (6, 70, 1), (8, 60, 2), (9, 55, 2),
+    (10, 50, 2), (11, 45, 2), (12, 40, 3), (14, 39, 3), (16, 38, 3),
+    (18, 37, 3), (20, 37, 4), (23, 65, 5), (22, 90, 5), (19, 115, 5));
+  { GLOBAL: EMONKEY 1a0e:0105 snd_Enabled }
+  snd_Enabled: Boolean = True;
+  { GLOBAL: EMONKEY 1a0e:0106 game_FollowerOn }
+  game_FollowerOn: Boolean = False;
+  { GLOBAL: EMONKEY 1a0e:0108 obj_KindPoints }
+  obj_KindPoints: array[6..28] of Integer = (
+    0, 0, 5, 25, 0, 0, 0, 5, 5, 1, 5, 0,
+    5, 5, 0, 25, 0, 30, 0, 0, 40, 35, 5);
+  { GLOBAL: EMONKEY 1a0e:0136 map_WarpTable }
+  map_WarpTable: array[1..19] of TWarp = (
+    (Level: 2; X: 10; Y: 108), (Level: 2; X: 10; Y: 108), (Level: 2; X: 10; Y: 108),
+    (Level: 2; X: 10; Y: 108), (Level: 1; X: 44; Y: 108), (Level: 17; X: 10; Y: 108),
+    (Level: 16; X: 47; Y: 108), (Level: 14; X: 25; Y: 108), (Level: 12; X: 40; Y: 108),
+    (Level: 13; X: 60; Y: 92), (Level: 14; X: 287; Y: 108), (Level: 19; X: 9; Y: 124),
+    (Level: 17; X: 77; Y: 108), (Level: 18; X: 153; Y: 124), (Level: 17; X: 133; Y: 108),
+    (Level: 19; X: 61; Y: 60), (Level: 18; X: 303; Y: 124), (Level: 20; X: 15; Y: 124),
+    (Level: 18; X: 303; Y: 28));
+  { GLOBAL: EMONKEY 1a0e:0196 snd_TuneTitle }
+  snd_TuneTitle: array[1..53] of TuneNote = (
+    (Ticks: 3; Divisor: 2838), (Ticks: 3; Divisor: 2838), (Ticks: 3; Divisor: 2838),
+    (Ticks: 3; Divisor: 2838), (Ticks: 3; Divisor: 2529), (Ticks: 3; Divisor: 2838),
+    (Ticks: 3; Divisor: 3375), (Ticks: 3; Divisor: 3375), (Ticks: 3; Divisor: 3789),
+    (Ticks: 3; Divisor: 4253), (Ticks: 3; Divisor: 3789), (Ticks: 3; Divisor: 4253),
+    (Ticks: 3; Divisor: 3375), (Ticks: 3; Divisor: 4253), (Ticks: 3; Divisor: 5057),
+    (Ticks: 3; Divisor: 5057), (Ticks: 3; Divisor: 4253), (Ticks: 3; Divisor: 4253),
+    (Ticks: 3; Divisor: 4253), (Ticks: 3; Divisor: 3375), (Ticks: 3; Divisor: 2838),
+    (Ticks: 3; Divisor: 2529), (Ticks: 3; Divisor: 2838), (Ticks: 3; Divisor: 3375),
+    (Ticks: 6; Divisor: 2838), (Ticks: 15; Divisor: 3789), (Ticks: 3; Divisor: 0),
+    (Ticks: 3; Divisor: 2838), (Ticks: 3; Divisor: 2838), (Ticks: 3; Divisor: 2838),
+    (Ticks: 3; Divisor: 2838), (Ticks: 3; Divisor: 2529), (Ticks: 3; Divisor: 2838),
+    (Ticks: 3; Divisor: 3375), (Ticks: 3; Divisor: 3375), (Ticks: 3; Divisor: 3789),
+    (Ticks: 3; Divisor: 4253), (Ticks: 3; Divisor: 3789), (Ticks: 3; Divisor: 4253),
+    (Ticks: 3; Divisor: 3375), (Ticks: 3; Divisor: 4253), (Ticks: 3; Divisor: 5057),
+    (Ticks: 3; Divisor: 5057), (Ticks: 3; Divisor: 5677), (Ticks: 3; Divisor: 5677),
+    (Ticks: 3; Divisor: 4253), (Ticks: 3; Divisor: 3375), (Ticks: 3; Divisor: 3789),
+    (Ticks: 3; Divisor: 3186), (Ticks: 3; Divisor: 4506), (Ticks: 3; Divisor: 3789),
+    (Ticks: 21; Divisor: 4253), (Ticks: 3; Divisor: 0));
+  { GLOBAL: EMONKEY 1a0e:026a snd_TuneHighScore }
+  snd_TuneHighScore: array[1..55] of TuneNote = (
+    (Ticks: 6; Divisor: 5677), (Ticks: 2; Divisor: 5677), (Ticks: 6; Divisor: 5677),
+    (Ticks: 2; Divisor: 6372), (Ticks: 6; Divisor: 6751), (Ticks: 2; Divisor: 5677),
+    (Ticks: 6; Divisor: 4253), (Ticks: 2; Divisor: 3789), (Ticks: 6; Divisor: 3375),
+    (Ticks: 2; Divisor: 3375), (Ticks: 6; Divisor: 3375), (Ticks: 2; Divisor: 3789),
+    (Ticks: 8; Divisor: 4253), (Ticks: 6; Divisor: 4253), (Ticks: 2; Divisor: 4506),
+    (Ticks: 6; Divisor: 5057), (Ticks: 2; Divisor: 5057), (Ticks: 6; Divisor: 5057),
+    (Ticks: 2; Divisor: 4506), (Ticks: 6; Divisor: 4253), (Ticks: 2; Divisor: 4506),
+    (Ticks: 6; Divisor: 4253), (Ticks: 2; Divisor: 5057), (Ticks: 6; Divisor: 5677),
+    (Ticks: 2; Divisor: 5057), (Ticks: 6; Divisor: 5677), (Ticks: 2; Divisor: 6751),
+    (Ticks: 8; Divisor: 5677), (Ticks: 6; Divisor: 5677), (Ticks: 2; Divisor: 5677),
+    (Ticks: 6; Divisor: 5677), (Ticks: 2; Divisor: 5677), (Ticks: 6; Divisor: 5677),
+    (Ticks: 2; Divisor: 6372), (Ticks: 6; Divisor: 6751), (Ticks: 2; Divisor: 5677),
+    (Ticks: 6; Divisor: 4253), (Ticks: 2; Divisor: 3789), (Ticks: 6; Divisor: 3375),
+    (Ticks: 2; Divisor: 3375), (Ticks: 6; Divisor: 3375), (Ticks: 2; Divisor: 3789),
+    (Ticks: 8; Divisor: 4253), (Ticks: 8; Divisor: 4253), (Ticks: 8; Divisor: 3789),
+    (Ticks: 8; Divisor: 3789), (Ticks: 8; Divisor: 4253), (Ticks: 8; Divisor: 4506),
+    (Ticks: 4; Divisor: 4253), (Ticks: 2; Divisor: 5677), (Ticks: 2; Divisor: 5677),
+    (Ticks: 2; Divisor: 5677), (Ticks: 2; Divisor: 6751), (Ticks: 2; Divisor: 5677),
+    (Ticks: 16; Divisor: 4253));
+  { GLOBAL: EMONKEY 1a0e:0346 snd_TuneVictory }
+  snd_TuneVictory: array[1..62] of TuneNote = (
+    (Ticks: 4; Divisor: 6751), (Ticks: 4; Divisor: 5677), (Ticks: 6; Divisor: 5677),
+    (Ticks: 2; Divisor: 5677), (Ticks: 4; Divisor: 6372), (Ticks: 4; Divisor: 5057),
+    (Ticks: 6; Divisor: 5057), (Ticks: 2; Divisor: 5057), (Ticks: 2; Divisor: 4506),
+    (Ticks: 2; Divisor: 4506), (Ticks: 4; Divisor: 4506), (Ticks: 4; Divisor: 5057),
+    (Ticks: 4; Divisor: 4506), (Ticks: 4; Divisor: 4253), (Ticks: 4; Divisor: 3789),
+    (Ticks: 8; Divisor: 3375), (Ticks: 4; Divisor: 6751), (Ticks: 4; Divisor: 5677),
+    (Ticks: 6; Divisor: 5677), (Ticks: 2; Divisor: 5677), (Ticks: 4; Divisor: 6372),
+    (Ticks: 4; Divisor: 5057), (Ticks: 6; Divisor: 5057), (Ticks: 2; Divisor: 5057),
+    (Ticks: 2; Divisor: 4506), (Ticks: 2; Divisor: 4506), (Ticks: 4; Divisor: 4506),
+    (Ticks: 4; Divisor: 5057), (Ticks: 4; Divisor: 4506), (Ticks: 4; Divisor: 3789),
+    (Ticks: 4; Divisor: 4253), (Ticks: 8; Divisor: 4253), (Ticks: 4; Divisor: 3375),
+    (Ticks: 4; Divisor: 4253), (Ticks: 4; Divisor: 5677), (Ticks: 4; Divisor: 6751),
+    (Ticks: 4; Divisor: 6372), (Ticks: 4; Divisor: 3789), (Ticks: 8; Divisor: 3789),
+    (Ticks: 2; Divisor: 4506), (Ticks: 2; Divisor: 4506), (Ticks: 4; Divisor: 4506),
+    (Ticks: 4; Divisor: 5057), (Ticks: 4; Divisor: 4506), (Ticks: 4; Divisor: 4253),
+    (Ticks: 4; Divisor: 3789), (Ticks: 8; Divisor: 3375), (Ticks: 4; Divisor: 3375),
+    (Ticks: 4; Divisor: 4253), (Ticks: 4; Divisor: 5677), (Ticks: 4; Divisor: 6751),
+    (Ticks: 4; Divisor: 6372), (Ticks: 4; Divisor: 3789), (Ticks: 8; Divisor: 3789),
+    (Ticks: 2; Divisor: 4506), (Ticks: 2; Divisor: 4506), (Ticks: 4; Divisor: 4506),
+    (Ticks: 4; Divisor: 5057), (Ticks: 4; Divisor: 4506), (Ticks: 4; Divisor: 3789),
+    (Ticks: 4; Divisor: 4253), (Ticks: 8; Divisor: 4253));
+
+var
+  { GLOBAL: EMONKEY 1a0e:056a hs_File }
+  hs_File: file;
+  { GLOBAL: EMONKEY 1a0e:05ea tile_Set }
+  tile_Set: array[0..84] of TTile;
+  { GLOBAL: EMONKEY 1a0e:b094 tile_VramOffset }
+  tile_VramOffset: array[0..84, 0..3] of Word;
+  { GLOBAL: EMONKEY 1a0e:b33c map_Tiles }
+  map_Tiles: array[0..200, 0..9] of Byte;
+  { GLOBAL: EMONKEY 1a0e:bb16 spr_ProjectileImages }
+  spr_ProjectileImages: array[0..5] of TImgDesc;
+  { GLOBAL: EMONKEY 1a0e:bb46 p1_CompanionPos }
+  p1_CompanionPos: TPos;
+  { GLOBAL: EMONKEY 1a0e:bb4a g_objects }
+  g_objects: array[0..15] of TObject;
+  { GLOBAL: EMONKEY 1a0e:bc7a map_ParallaxLayers }
+  map_ParallaxLayers: array[1..5] of TParallax;
+  { GLOBAL: EMONKEY 1a0e:bc9e obj_Projectiles }
+  obj_Projectiles: array[1..5] of TShot;
+  { GLOBAL: EMONKEY 1a0e:bcc2 spr_Table }
+  spr_Table: array[0..43] of TSprite;
+  { GLOBAL: EMONKEY 1a0e:cece coll_Blocks }
+  coll_Blocks: array[1..40] of TBlock;
+  { GLOBAL: EMONKEY 1a0e:d036 p1_TrailSlots }
+  p1_TrailSlots: array[1..2] of TTrailSlot;
+  { GLOBAL: EMONKEY 1a0e:d040 hs_Table }
+  hs_Table: array[1..8] of THiScore;
+  { GLOBAL: EMONKEY 1a0e:d098 hud_DigitFont }
+  hud_DigitFont: array[0..9, 1..4, 1..32] of Byte;
+  { GLOBAL: EMONKEY 1a0e:d598 game_EntryX }
+  game_EntryX: Word;
+  { GLOBAL: EMONKEY 1a0e:d59a game_EntryY }
+  game_EntryY: Word;
+  { GLOBAL: EMONKEY 1a0e:d59c lvl_MapWidth }
+  lvl_MapWidth: Integer;
+  { GLOBAL: EMONKEY 1a0e:d59e tile_BlitColumn }
+  tile_BlitColumn: Word;
+  { GLOBAL: EMONKEY 1a0e:d5a0 tile_BlitY }
+  tile_BlitY: Word;
+  { GLOBAL: EMONKEY 1a0e:d5a2 Unused_d5a2 }
+  Unused_d5a2: Word;  { never referenced }
+  { GLOBAL: EMONKEY 1a0e:d5a4 Unused_d5a4 }
+  Unused_d5a4: Word;  { never referenced }
+  { GLOBAL: EMONKEY 1a0e:d5a6 game_ScrollX }
+  game_ScrollX: Integer;
+  { GLOBAL: EMONKEY 1a0e:d5a8 tile_BlitPageBase }
+  tile_BlitPageBase: Word;
+  { GLOBAL: EMONKEY 1a0e:d5aa tile_BlitSource }
+  tile_BlitSource: Word;
+  { GLOBAL: EMONKEY 1a0e:d5ac game_FrameCounter }
+  game_FrameCounter: Word;
+  { GLOBAL: EMONKEY 1a0e:d5ae game_EndCountdown }
+  game_EndCountdown: Byte;
+  { GLOBAL: EMONKEY 1a0e:d5af p1_InvincibleTimer }
+  p1_InvincibleTimer: Byte;
+  { GLOBAL: EMONKEY 1a0e:d5b0 p1_SuperJumpTimer }
+  p1_SuperJumpTimer: Byte;
+  { GLOBAL: EMONKEY 1a0e:d5b1 obj_ProjectileCount }
+  obj_ProjectileCount: Byte;
+  { GLOBAL: EMONKEY 1a0e:d5b2 tile_LastIndex }
+  tile_LastIndex: Byte;
+  { GLOBAL: EMONKEY 1a0e:d5b3 coll_BlockCount }
+  coll_BlockCount: Byte;
+  { GLOBAL: EMONKEY 1a0e:d5b4 game_LastKey }
+  game_LastKey: Byte;
+  { GLOBAL: EMONKEY 1a0e:d5b5 obj_Count }
+  obj_Count: Byte;
+  { GLOBAL: EMONKEY 1a0e:d5b6 evt_QueueCount }
+  evt_QueueCount: Byte;
+  { GLOBAL: EMONKEY 1a0e:d5b7 map_ParallaxCount }
+  map_ParallaxCount: Byte;
+  { GLOBAL: EMONKEY 1a0e:d5b8 game_EntryMode }
+  game_EntryMode: Byte;
+  { GLOBAL: EMONKEY 1a0e:d5b9 game_Lives }
+  game_Lives: Byte;
+  { GLOBAL: EMONKEY 1a0e:d5ba game_EntryFrame }
+  game_EntryFrame: Byte;
+  { GLOBAL: EMONKEY 1a0e:d5bb lvl_SpawnRate }
+  lvl_SpawnRate: Byte;
+  { GLOBAL: EMONKEY 1a0e:d5bc game_UnusedFlag }
+  game_UnusedFlag: Byte;
+  { GLOBAL: EMONKEY 1a0e:d5bd p1_TrailSlot }
+  p1_TrailSlot: Byte;
+  { GLOBAL: EMONKEY 1a0e:d5be game_LoopIndex }
+  game_LoopIndex: Byte;
+  { GLOBAL: EMONKEY 1a0e:d5bf game_Level }
+  game_Level: Byte;
+  { GLOBAL: EMONKEY 1a0e:d5c0 evt_Queue }
+  evt_Queue: array[1..4] of Byte;
+  { GLOBAL: EMONKEY 1a0e:d5c4 game_HelpRequest }
+  game_HelpRequest: Byte;
+  { GLOBAL: EMONKEY 1a0e:d5c5 game_ScoreChanged }
+  game_ScoreChanged: Byte;
+  { GLOBAL: EMONKEY 1a0e:d5c6 game_ScrollInNext }
+  game_ScrollInNext: Byte;
+  { GLOBAL: EMONKEY 1a0e:d5c8 game_Score }
+  game_Score: Longint;
+  { GLOBAL: EMONKEY 1a0e:d5cc game_NextLifeScore }
+  game_NextLifeScore: Longint;
+  { GLOBAL: EMONKEY 1a0e:d5d0 lvl_PresentFlags }
+  lvl_PresentFlags: array[1..85] of Byte;
+  { GLOBAL: EMONKEY 1a0e:d626 hud_ItemFlags }
+  hud_ItemFlags: array[0..5] of Byte;
+  { GLOBAL: EMONKEY 1a0e:d62c game_LastBiosTick }
+  game_LastBiosTick: Byte;
+  { GLOBAL: EMONKEY 1a0e:d62e vid_PictureBuffer }
+  vid_PictureBuffer: Pointer;
+
+{ --- M1 --- }
+{ 1000:0000 } procedure spr_DrawClipped(var Desc: TImgDesc; var Pos: TPos); far; forward;
+{ 1000:0118 } procedure obj_MoveXCollide(var Obj: TObject); far; forward;
+{ 1000:0354 } procedure obj_MoveYCollide(var Obj: TObject); far; forward;
+{ 1000:05dd } procedure obj_ProbeGround(var Obj: TObject); far; forward;
+{ 1000:06ad } procedure spr_MakeRecolouredCopy(SrcSprite, Sel0, Sel1, Sel2, Sel3: Byte; var Dst: TSprite); far; forward;
+{ 1000:087b } procedure vid_ScrollInPlayfield; forward;
+{ 1000:0924 } procedure game_QuitToDos; forward;
+{ 1000:0958 } procedure hud_DrawScore; forward;
+{ 1000:0a6b } procedure hud_RefillEnergyBar; forward;
+{ 1000:0b17 } procedure hud_DrainEnergyBar(Amount: Byte); forward;
+{ 1000:0b74 } procedure hud_ClearItemBox; forward;
+{ 1000:0bb3 } procedure hud_AddItem(Frame, Col, Row: Byte); forward;
+{ 1000:0ccb } procedure hud_EraseItemOnPage(Col, Row, Page: Byte); forward;
+{ 1000:0d56 } procedure tile_MakeRecolouredCopies(DstTile, SrcTile, Count, Sel0, Sel1, Sel2, Sel3: Byte); forward;
+{ 1000:0edb } procedure obj_Spawn(X, Y: Integer; Frame, Sprite, Kind, Hp: Byte); forward;
+{ 1000:101e } procedure lvl_AddParallaxLayer(BaseX, Y: Integer; Sprite: Byte); forward;
+{ 1000:1062 } procedure tile_DrawLeftHalfAtRightEdge(Y: Word; Tile, Frame: Byte); forward;
+{ 1000:1127 } procedure tile_DrawRightHalfAtLeftEdge(Y: Word; Tile, Frame: Byte); forward;
+{ 1000:11ee } procedure tile_Draw(Col, Y: Word; Tile, Frame: Byte); forward;
+{ 1000:1321 } procedure map_PatchLevel8AfterBoss; forward;
+{ 1000:133f } procedure map_DrawPlayfield; forward;
+
+{ --- M2 --- }
+{ 1000:1519 } procedure evt_Beep(Divisor, DurationMs: Word); forward;
+{ 1000:1542 } procedure evt_PlaySoundEffect(Effect: Byte); forward;
+{ 1000:1611 } procedure evt_QueueSound(Event: Byte); forward;
+{ 1000:1631 } procedure coll_BuildObjectBlocks; forward;
+{ 1000:1743 } procedure coll_AddMapBlocksAround(ObjIdx: Byte); forward;
+{ 1000:199f } function coll_FindTouchedEnemyOrItem: Byte; forward;
+{ 1000:1a62 } function coll_FindDoorAtPlayer: Byte; forward;
+{ 1000:1b52 } procedure p1_DrawCompanion; forward;
+{ 1000:1c24 } procedure lvl_EnterDoor(ObjIdx: Byte); forward;
+{ 1000:1da5 } function coll_PlayerTouchesDeadly: Boolean; forward;
+{ 1000:1e5b } procedure obj_HitAndScore(ObjIdx, Dmg: Byte); forward;
+{ 1000:1f06 } procedure p1_DrainEnergy(Amount: Byte); forward;
+{ 1000:1f25 } procedure obj_UpdateProjectiles; forward;
+{ 1000:25b7 } procedure obj_TrySpawnRandomEnemy; forward;
+
+{ --- M3 --- }
+{ 1000:28cf } procedure map_LoadLevelMap; forward;
+{ 1000:2938 } procedure scr_DrawMapTrail; forward;
+{ 1000:29ea } procedure scr_LoadPicture(Offset: Longint); forward;
+{ 1000:2dc8 } procedure attract_RunTitleLoop; forward;
+{ 1000:318b } procedure scr_ShowPictureWaitKey(Offset: Longint; ShowTrail: Boolean); forward;
+{ 1000:3210 } procedure scr_ShowHelp; forward;
+{ 1000:3230 } procedure scr_ShowVictory; forward;
+{ 1000:32a8 } procedure vid_DrawText16(Col, Row, FontSet: Byte; Text: string); forward;
+{ 1000:347c } procedure hs_ShowTable(Highlight: Byte); forward;
+{ 1000:35c3 } procedure hud_SetLives(Lives: Byte); forward;
+{ 1000:366c } procedure p1_ResetFollowerTrail; forward;
+
+{ --- M4 --- }
+{ 1000:369a } procedure game_PlayRoom; forward;
+
+{ --- M5 --- }
+{ 1000:5af8 } procedure tile_UploadToVram; forward;
+{ 1000:5bfd } procedure tile_LoadSet(Offset: Longint); forward;
+{ 1000:5dab } procedure lvl_SetupLevel; forward;
+{ 1000:6d02 } procedure hud_LoseLife; forward;
+{ 1000:6e30 } procedure spr_LoadGraphics; forward;
+{ 1000:6f00 } function hs_LatinToHebrew(C: Char): Char; forward;
+{ 1000:6fc1 } procedure hs_EnterName(Rank: Byte); forward;
+{ 1000:72af } procedure hud_DrawScreenLayout; forward;
+
+{$I M1.INC}
+{$I M2.INC}
+{$I M3.INC}
+{$I M4.INC}
+{$I M5.INC}
+
+{ FUNCTION: EMONKEY 1000:73d3 entry }
+begin
+  Rsc.Open;
+  GetMem(vid_PictureBuffer, 15360);
+  game_LastBiosTick := 0;
+  Sound.Install;
+  Randomize;
+  Ega.InitMode0D;
+  game_UnusedFlag := 0;
+  hud_DrawScreenLayout;
+  Assign(hs_File, 'score.dat');
+  {$I-} Reset(hs_File, 1); {$I+}
+  if IOResult = 0 then
+  begin
+    BlockRead(hs_File, hs_Table, 88, game_FrameCounter);
+    System.Close(hs_File);
+  end
+  else
+    for game_LoopIndex := 1 to 10 do      { 10, not 8: entries 9 and 10 overrun into hud_DigitFont }
+    begin
+      hs_Table[game_LoopIndex].Name := '      ';
+      hs_Table[game_LoopIndex].Score := 0;
+    end;
+  spr_LoadGraphics;
+  spr_MakeRecolouredCopy(7, 1, 1, 3, 4, spr_Table[$21]);
+  spr_MakeRecolouredCopy(9, 2, 1, 3, 4, spr_Table[$22]);
+  spr_MakeRecolouredCopy(10, 0, 2, 3, 4, spr_Table[$23]);
+  spr_MakeRecolouredCopy(11, 0, 2, 3, 4, spr_Table[$24]);
+  spr_MakeRecolouredCopy(24, 2, 1, 3, 4, spr_Table[$25]);
+  spr_MakeRecolouredCopy(7, 1, 3, 2, 2, spr_Table[$26]);
+  spr_MakeRecolouredCopy(17, 255, 2, 3, 4, spr_Table[$28]);
+  spr_MakeRecolouredCopy(3, 2, 1, 3, 4, spr_Table[$2A]);
+  spr_MakeRecolouredCopy(3, 1, 2, 1, 4, spr_Table[$2B]);
+  spr_MakeRecolouredCopy(32, 1, 2, 3, 2, spr_Table[$27]);
+  spr_MakeRecolouredCopy(1, 1, 2, 3, 2, spr_Table[$29]);
+  g_objects[0].Sprite := 0;
+  game_Score := 0;
+  game_NextLifeScore := 10000;
+  repeat
+    game_Level := 1;
+    obj_Count := 0;
+    obj_Spawn(5, 80, 1, 1, KIND_PLAYER, 10);
+    repeat
+      game_ScoreChanged := 1;
+      lvl_SetupLevel;
+      if game_Level = 1 then
+      begin
+        hud_RefillEnergyBar;
+        game_LoopIndex := 9;
+        while (hs_Table[game_LoopIndex - 1].Score < game_Score) and (game_LoopIndex > 1) do
+          Dec(game_LoopIndex);
+        if game_LoopIndex < 9 then
+          hs_EnterName(game_LoopIndex);
+        if snd_Enabled then
+          Sound.PlayTune(snd_TuneTitle, 53, 0);
+        game_FrameCounter := 0;
+        game_EntryMode := 2;
+        game_Score := 0;
+        game_EntryY := 50;
+        game_EntryX := 64;
+        game_EntryFrame := 1;
+        game_EntryMode := 2;
+        hud_SetLives(6);
+        FillChar(lvl_PresentFlags, 85, 1);
+        FillChar(hud_ItemFlags, 6, 0);
+        hud_ClearItemBox;
+        game_FollowerOn := False;
+        p1_SuperJumpTimer := 0;
+        p1_InvincibleTimer := 0;
+        attract_RunTitleLoop;
+      end;
+      if game_EntryMode = 0 then
+      begin
+        game_EntryX := lvl_MapWidth * 2 - 3;
+        game_EntryY := g_objects[1].Y;
+        game_EntryFrame := g_objects[1].Frame;
+      end
+      else if game_EntryMode = 1 then
+      begin
+        game_EntryX := 1;
+        game_EntryY := g_objects[1].Y;
+        game_EntryFrame := g_objects[1].Frame;
+      end;
+      game_ScrollInNext := 1;
+      g_objects[1].Y := game_EntryY;
+      g_objects[1].X := game_EntryX;
+      g_objects[1].Frame := game_EntryFrame;
+      Ega.SetDrawPage(0);
+      Ega.ShowPage(0);
+      game_PlayRoom;
+      if g_objects[1].Hp = 0 then
+      begin
+        hud_LoseLife;
+        hud_RefillEnergyBar;
+        if p1_SuperJumpTimer > 0 then
+        begin
+          hud_EraseItemOnPage(1, 0, 1);
+          hud_EraseItemOnPage(1, 0, 0);
+          p1_SuperJumpTimer := 0;
+        end;
+        if p1_InvincibleTimer > 0 then
+        begin
+          hud_EraseItemOnPage(0, 1, 1);
+          hud_EraseItemOnPage(0, 1, 0);
+          p1_InvincibleTimer := 0;
+        end;
+      end;
+      if g_objects[1].Kind <> KIND_UNUSED_3 then
+        g_objects[1].Kind := KIND_PLAYER;
+      if (game_Level > 1) and (game_Level <= 16) then
+        scr_ShowPictureWaitKey($1E230, True);
+    until game_Lives = 0;
+  until False;
+end.

@@ -1,0 +1,298 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.11"
+# dependencies = []
+# ///
+"""rsc-dump — decode Super Kof's MONKEY.RSC into PNG images and a JSON inventory.
+
+Why it exists: the game's content (pictures, sprites, tiles, the 20 level maps) lives in MONKEY.RSC, and several
+open questions in the reading records ("what does sprite 8 show", "which doors stand in the lobby", "tile 0x22 on
+level 8") can only be settled by looking at it. The layout was derived from the loader records (6e30/6d5e, 5bfd,
+29ea, 28cf) and the DGROUP offset tables; this tool walks it with every boundary CHECKED (a mis-walk raises instead
+of rendering garbage), so the pictures are evidence about the data, never about our names.
+
+Layout (offsets from the file / EXE, never from Ghidra):
+  0x00000  ASCII header + 1Ah
+  0x0001b  digit font: 10 glyphs x 4 planes x 32 bytes (16x16)
+  0x0051b  6 projectile images; then 33 sprites {byte count; count x image}
+  image    {word widthBytes; word rows; mask plane; planes 0..3}, each plane widthBytes*rows, row-major
+  tile set {byte N; N x {byte F; F x (4 planes x 32 bytes, 16x16); byte attribute}}, offsets from DGROUP 005a
+  picture  4 planes x 0xf00 (24 bytes x 160 rows = 192x160), at 0x1a630 + 0x3c00*k
+  map      {word width; 10*width bytes, column-major, one 0-based tile index per 16x16 cell}, offsets DGROUP 000a
+  level-1 set: 5bfd then extends it with two recoloured copies of tiles 1..0x1c at 0x1d and 0x39 (0d56; the rule
+           is from the 0d56 record, so level-1 renders depend on that record)
+Pixels: EGA mode 0Dh, default palette; plane p is colour bit p; MSB is the leftmost pixel.
+
+Usage:
+  scripts/rsc-dump OUTDIR                      # uses orig/MONKEY.RSC and orig/EMONKEY.EXE
+  scripts/rsc-dump --rsc F --exe F [--scale N] OUTDIR
+Output: OUTDIR/pictures/*.png, sprites/sprite_NN.png (frames left to right, transparent pixels (mask bit 0) shown as magenta), projectiles.png,
+  digits.png, tilesets/set_XXXXX.png (each tile's frames in a row, labelled by index), maps/level_NN.png,
+  inventory.json (every offset, count, size and tile attribute).
+Exit: 0 written; 1 a layout check failed (message says which); 2 usage.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import struct
+import sys
+import zlib
+from pathlib import Path
+
+EGA = [(0, 0, 0), (0, 0, 170), (0, 170, 0), (0, 170, 170), (170, 0, 0), (170, 0, 170), (170, 85, 0),
+       (170, 170, 170), (85, 85, 85), (85, 85, 255), (85, 255, 85), (85, 255, 255), (255, 85, 85),
+       (255, 85, 255), (255, 255, 85), (255, 255, 255)]
+MAGENTA = (255, 0, 255)
+DGROUP_FILE = 0xA560  # DGROUP 1a0e initialized data in EMONKEY.EXE
+PIC_NAMES = ["help", "map", "title", "victory"]
+SCALE = 1
+
+
+class LayoutError(Exception):
+    pass
+
+
+def png(path: Path, w: int, h: int, px: list[list[tuple[int, int, int]]]) -> None:
+    if SCALE > 1:
+        px = [[p for p in row for _ in range(SCALE)] for row in px for _ in range(SCALE)]
+        w, h = w * SCALE, h * SCALE
+    raw = b"".join(b"\0" + bytes(c for p in row for c in p) for row in px)
+
+    def chunk(t: bytes, d: bytes) -> bytes:
+        return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xFFFFFFFF)
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0))
+                     + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b""))
+
+
+def planar(planes: list[bytes], wbytes: int, rows: int, mask: bytes | None = None):
+    out = []
+    for y in range(rows):
+        row = []
+        for xb in range(wbytes):
+            for bit in range(7, -1, -1):
+                i = y * wbytes + xb
+                if mask is not None and not (mask[i] >> bit) & 1:
+                    row.append(MAGENTA)
+                    continue
+                c = sum(((planes[p][i] >> bit) & 1) << p for p in range(4))
+                row.append(EGA[c])
+        out.append(row)
+    return out
+
+
+def blank(w: int, h: int, c=(40, 40, 40)):
+    return [[c] * w for _ in range(h)]
+
+
+def paste(dst, src, x0: int, y0: int) -> None:
+    for y, row in enumerate(src):
+        if 0 <= y0 + y < len(dst):
+            for x, p in enumerate(row):
+                if 0 <= x0 + x < len(dst[0]):
+                    dst[y0 + y][x0 + x] = p
+
+
+DIGITS = {  # 3x5 font for labels
+    "0": "111101101101111", "1": "010110010010111", "2": "111001111100111", "3": "111001111001111",
+    "4": "101101111001001", "5": "111100111001111", "6": "111100111101111", "7": "111001001001001",
+    "8": "111101111101111", "9": "111101111001111", "a": "010101111101101", "b": "110101110101110",
+    "c": "011100100100011", "d": "110101101101110", "e": "111100110100111", "f": "111100110100100",
+}
+
+
+def label(dst, text: str, x0: int, y0: int, c=(255, 255, 0)) -> None:
+    for k, ch in enumerate(text):
+        g = DIGITS[ch]
+        for i, b in enumerate(g):
+            if b == "1":
+                y, x = y0 + i // 3, x0 + k * 4 + i % 3
+                if 0 <= y < len(dst) and 0 <= x < len(dst[0]):
+                    dst[y][x] = c
+
+
+def recolour(planes: list[bytes], sel: tuple[int, int, int, int]) -> list[bytes]:
+    return [planes[k - 1] if k else bytes(32) for k in sel]
+
+
+class Rsc:
+    def __init__(self, data: bytes):
+        self.d = data
+
+    def need(self, off: int, n: int, what: str) -> bytes:
+        if off < 0 or off + n > len(self.d):
+            raise LayoutError(f"{what}: {n} bytes at {off:#x} run past EOF {len(self.d):#x}")
+        return self.d[off:off + n]
+
+    def image(self, off: int, what: str):
+        w, h = struct.unpack("<HH", self.need(off, 4, what))
+        if not (0 < w <= 40 and 0 < h <= 200):
+            raise LayoutError(f"{what} at {off:#x}: implausible size {w} bytes x {h} rows")
+        body = self.need(off + 4, w * h * 5, what)
+        n = w * h
+        mask, planes = body[:n], [body[n * (p + 1):n * (p + 2)] for p in range(4)]
+        return {"offset": off, "wbytes": w, "rows": h}, planar(planes, w, h, mask), off + 4 + 5 * n
+
+    def tileset(self, off: int, end: int | None):
+        n = self.need(off, 1, "tile count")[0]
+        p, tiles = off + 1, []
+        for t in range(n):
+            f = self.need(p, 1, f"tile {t} frame count")[0]
+            if not 1 <= f <= 4:
+                raise LayoutError(f"tile set {off:#x} tile {t}: frame count {f} outside 1..4")
+            frames = []
+            for k in range(f):
+                b = self.need(p + 1 + 0x80 * k, 0x80, f"tile {t} frame {k}")
+                frames.append([b[32 * q:32 * (q + 1)] for q in range(4)])
+            attr = self.need(p + 1 + 0x80 * f, 1, f"tile {t} attribute")[0]
+            tiles.append({"index": t, "frames": f, "attribute": attr, "raw": frames,
+                          "px": [planar(fr, 2, 16) for fr in frames]})
+            p += 2 + 0x80 * f
+        if end is not None and p != end:
+            raise LayoutError(f"tile set {off:#x} ends at {p:#x}, next block starts at {end:#x}")
+        return tiles, p
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0], formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("outdir")
+    ap.add_argument("--rsc", default="orig/MONKEY.RSC")
+    ap.add_argument("--exe", default="orig/EMONKEY.EXE")
+    ap.add_argument("--scale", type=int, default=1, help="integer pixel scale for the PNGs (default 1)")
+    a = ap.parse_args()
+    global SCALE
+    SCALE = max(1, a.scale)
+    try:
+        data, exe = Path(a.rsc).read_bytes(), Path(a.exe).read_bytes()
+    except OSError as e:
+        print(f"rsc-dump: {e}", file=sys.stderr)
+        return 2
+    out, r, inv = Path(a.outdir), Rsc(data), {}
+    try:
+        if not data.startswith(b"Monkey Business data file.\x1a"):
+            raise LayoutError("header is not 'Monkey Business data file.' + 1Ah")
+        dg = exe[DGROUP_FILE:DGROUP_FILE + 0x570]
+        maps = [struct.unpack_from("<I", dg, 0x0A + 4 * i)[0] for i in range(20)]
+        sets = [struct.unpack_from("<I", dg, 0x5A + 4 * i)[0] for i in range(20)]
+        inv["map_offsets"], inv["tileset_offsets"] = [hex(x) for x in maps], [hex(x) for x in sets]
+
+        # digits
+        img = blank(10 * 18, 16)
+        for g in range(10):
+            b = r.need(0x1B + 0x80 * g, 0x80, f"digit {g}")
+            paste(img, planar([b[32 * q:32 * (q + 1)] for q in range(4)], 2, 16), 18 * g, 0)
+        png(out / "digits.png", len(img[0]), len(img), img)
+
+        # projectiles, then sprites
+        p, proj = 0x51B, []
+        for k in range(6):
+            meta, px, p = r.image(p, f"projectile {k}")
+            proj.append((meta, px))
+        if p != 0x6C3:
+            raise LayoutError(f"projectiles end at {p:#x}, expected 0x6c3")
+        w = sum(len(px[0]) + 4 for _, px in proj)
+        img = blank(w, max(len(px) for _, px in proj))
+        x = 0
+        for _, px in proj:
+            paste(img, px, x, 0)
+            x += len(px[0]) + 4
+        png(out / "projectiles.png", len(img[0]), len(img), img)
+        inv["projectiles"] = [m for m, _ in proj]
+        inv["sprites"] = []
+        for s in range(0x21):
+            cnt = r.need(p, 1, f"sprite {s} count")[0]
+            p += 1
+            frames = []
+            for f in range(cnt):
+                meta, px, p = r.image(p, f"sprite {s} frame {f + 1}")
+                frames.append((meta, px))
+            inv["sprites"].append({"sprite": s, "frames": [m for m, _ in frames]})
+            W = sum(len(px[0]) + 4 for _, px in frames) + 4
+            H = max(len(px) for _, px in frames) + 10
+            img = blank(W, H)
+            x = 2
+            for f, (_, px) in enumerate(frames):
+                label(img, format(f + 1, "x"), x, 1)
+                paste(img, px, x, 8)
+                x += len(px[0]) + 4
+            png(out / "sprites" / f"sprite_{s:02d}.png", W, H, img)
+        if p != 0x108E4:
+            raise LayoutError(f"sprites end at {p:#x}, expected the first tile set at 0x108e4")
+
+        # tile sets, walked in file order with each end checked against the next start
+        starts = sorted(set(sets))
+        bounds = starts[1:] + [0x1A630]
+        tilesets = {}
+        for st, en in zip(starts, bounds):
+            tiles, _ = r.tileset(st, en)
+            if st == 0x15CC3:
+                # 5bfd 5d16-5d50: for the level-1 set only, 0d56(dst, src, n, sel0..sel3) makes recoloured copies:
+                # plane k of tile dst+t := plane sel[k]-1 of tile src+t (0 = zero). Rule from the 0d56 record.
+                for dst, src, n, sel in ((0x1D, 1, 0x1C, (3, 2, 1, 4)), (0x39, 1, 0x1C, (1, 2, 1, 4))):
+                    while len(tiles) < dst + n:
+                        tiles.append(None)
+                    for t in range(n):
+                        s0 = tiles[src + t]
+                        fr = [recolour(f, sel) for f in s0["raw"]]
+                        tiles[dst + t] = {"index": dst + t, "frames": s0["frames"], "attribute": s0["attribute"],
+                                          "raw": fr, "px": [planar(f, 2, 16) for f in fr], "copy_of": src + t}
+            tilesets[st] = tiles
+            cols = 8
+            rows = (len(tiles) + cols - 1) // cols
+            cw = 4 * 18 + 14
+            img = blank(cols * cw, rows * 26)
+            for t in tiles:
+                cx, cy = (t["index"] % cols) * cw, (t["index"] // cols) * 26
+                label(img, format(t["index"], "x"), cx + 1, cy + 1)
+                label(img, format(t["attribute"], "x"), cx + 1, cy + 8, (0, 255, 255))
+                for k, fr in enumerate(t["px"]):
+                    paste(img, fr, cx + 12 + 18 * k, cy + 2)
+            png(out / "tilesets" / f"set_{st:05x}.png", len(img[0]), len(img), img)
+        inv["tilesets"] = {hex(k): [{"index": t["index"], "frames": t["frames"], "attribute": t["attribute"],
+                                     **({"copy_of": t["copy_of"]} if "copy_of" in t else {})}
+                                    for t in v] for k, v in tilesets.items()}
+
+        # pictures
+        for k, name in enumerate(PIC_NAMES):
+            o = 0x1A630 + 0x3C00 * k
+            b = r.need(o, 0x3C00, f"picture {name}")
+            px = planar([b[0xF00 * q:0xF00 * (q + 1)] for q in range(4)], 24, 160)
+            png(out / "pictures" / f"{k}_{name}.png", 192, 160, px)
+        if maps[0] != 0x1A630 + 4 * 0x3C00:
+            raise LayoutError("level 1 map does not start right after the four pictures")
+
+        # maps
+        inv["maps"] = []
+        for lv in range(20):
+            o = maps[lv]
+            wcols = struct.unpack("<H", r.need(o, 2, f"level {lv + 1} width"))[0]
+            cells = r.need(o + 2, 10 * wcols, f"level {lv + 1} map")
+            nxt = maps[lv + 1] if lv < 19 else len(data)
+            if o + 2 + 10 * wcols != nxt:
+                raise LayoutError(f"level {lv + 1} map ends at {o + 2 + 10 * wcols:#x}, next at {nxt:#x}")
+            tiles = tilesets[sets[lv]]
+            used = sorted(set(cells))
+            bad = [t for t in used if t >= len(tiles)]
+            if bad:
+                raise LayoutError(f"level {lv + 1}: tile indices {bad} beyond the set's {len(tiles)} tiles")
+            img = blank(16 * wcols, 160 + 8)
+            for c in range(wcols):
+                for row in range(10):
+                    paste(img, tiles[cells[10 * c + row]]["px"][0], 16 * c, 8 + 16 * row)
+                if c % 5 == 0:
+                    label(img, format(c, "x"), 16 * c + 1, 1)
+            png(out / "maps" / f"level_{lv + 1:02d}.png", len(img[0]), len(img), img)
+            inv["maps"].append({"level": lv + 1, "offset": hex(o), "width": wcols, "tileset": hex(sets[lv]),
+                                "tiles_used": used})
+    except LayoutError as e:
+        print(f"rsc-dump: layout check failed: {e}", file=sys.stderr)
+        return 1
+    (out / "inventory.json").write_text(json.dumps(inv, indent=1))
+    print(f"rsc-dump: wrote {out} (4 pictures, 33 sprites, {len(inv['tilesets'])} tile sets, 20 maps)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

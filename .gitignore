@@ -1,0 +1,17 @@
+# Allow-list: everything is ignored except the paths below. The project root also holds the Ghidra
+# project, the original game files, a vendored compiler and analysis notes, none of which belong here.
+/*
+!/.gitignore
+!/README.md
+
+!/src/
+/src/*
+!/src/pascal/
+/src/pascal/harness/
+
+!/scripts/
+/scripts/*
+!/scripts/rsc-dump
+
+# Tool-local state that can appear inside allowed directories.
+.claude/
