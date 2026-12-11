@@ -123,6 +123,13 @@ address,length,label
 19cb:d52e,1,kbd_Port61Ack
 19cb:d52f,1,kbd_LastScan
 19cb:d530,1,kbd_Port61Saved
+19cb:d532,2,cga_BlitColumn
+19cb:d534,2,cga_BlitY
+19cb:d536,2,cga_BlitSrcOfs
+19cb:d538,2,cga_BlitSrcSeg
+19cb:d53a,4,cga_Buffer
+19cb:d53e,2,cga_BufOfs
+19cb:d540,2,cga_BufSeg
 19cb:d542,1,Crt_CheckBreak
 19cb:d543,1,Crt_CheckEOF
 19cb:d544,1,Crt_DirectVideo

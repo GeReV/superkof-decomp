@@ -330,3 +330,15 @@ def test_units_match_cmonkey(tmp_path):
                            capture_output=True, text=True, timeout=300)
         assert r.returncode == 0, r.stdout + r.stderr
         assert f"-- {n + 4}/{n + 4} equal" in r.stdout, r.stdout
+
+
+def test_cga_unit_matches_cmonkey(tmp_path):
+    """Unit Cga (CMONKEY 17e2) is complete: K_CGA compares all 11 routines and the segment EQUAL."""
+    o = tmp_path / "K_CGA"
+    r = subprocess.run([str(PASBUILD), str(REPO / "src/pascal/harness/K_CGA.PAS"), "--out", str(o)],
+                       capture_output=True, text=True, timeout=300)
+    assert r.returncode == 0, r.stderr
+    r = subprocess.run([str(TPCMP), str(o / "K_CGA.EXE"), "--module", "CMONKEY", "--src", str(REPO / "src/pascal/harness"),
+                        "--only", "CGA", "--segment", "CGA"], capture_output=True, text=True, timeout=300)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "-- 12/12 equal" in r.stdout and "cga_UnitInit" in r.stdout, r.stdout
