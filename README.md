@@ -43,6 +43,7 @@ in visual (reversed) order; the source writes those bytes as `#$xx` codes, with 
 [uv](https://docs.astral.sh/uv/) via its shebang, or as `python3 scripts/rsc-dump`).
 
 ```sh
+make resources                           # -> build/resources/
 scripts/rsc-dump out/                    # reads orig/MONKEY.RSC and orig/EMONKEY.EXE
 scripts/rsc-dump --rsc PATH --exe PATH --scale 2 out/
 ```
@@ -57,6 +58,7 @@ The build runs Borland's command-line compiler under DOSBox-X. Neither is distri
 
 You need:
 
+- GNU make, for the targets below (optional: the scripts can be run directly);
 - [uv](https://docs.astral.sh/uv/), which runs the Python tools and fetches their one dependency (capstone, for `tpcmp`);
 - Turbo Pascal 6.0, the 10-23-1990 release. Only two files are used. Put them in `toolchain/tp60-1990/`:
 
@@ -68,9 +70,16 @@ You need:
 - DOSBox-X, as `toolchain/dosbox-x/dosbox-x`, or named by the `TPFIDB_DOSBOX` environment variable (tested with 2026.10.01). It only hosts the compiler, which it runs headless.
 
 ```sh
-scripts/pasbuild src/pascal/EMONKEY.PAS     # -> build/pascal/EMONKEY/EMONKEY.EXE (+ .MAP, TPC.LOG)
-cmp build/pascal/EMONKEY/EMONKEY.EXE orig/EMONKEY.EXE && echo identical
+make            # -> build/pascal/EMONKEY/EMONKEY.EXE (+ .MAP, TPC.LOG)
+make check      # build, then require it byte-identical to orig/EMONKEY.EXE
+make compare    # build, then compare routine by routine (below)
+make test       # the test suite
+make resources  # decode orig/MONKEY.RSC into build/resources/
+make clean      # remove build/
 ```
+
+`make` rebuilds when a file in `src/pascal` changes. Underneath, `scripts/pasbuild FILE.PAS` builds any
+program of `src/pascal`, the harnesses included.
 
 ### Comparing with the original
 
@@ -91,7 +100,7 @@ and the tests still build them.
 ### Tests
 
 ```sh
-scripts/tests/tpcmp/run-tests
+make test       # or: scripts/tests/tpcmp/run-tests [pytest args]
 ```
 
 The suite builds the fixtures, the harnesses and the whole game, so it needs the toolchain and `orig/`.
