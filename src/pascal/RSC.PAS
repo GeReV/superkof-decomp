@@ -21,13 +21,17 @@ type
 
 var
   { GLOBAL: EMONKEY 1a0e:d632 rsc_Buffer }
+  { GLOBAL: CMONKEY 19cb:d42a rsc_Buffer }
   Buffer: ^TWindow;
   { GLOBAL: EMONKEY 1a0e:d636 rsc_WindowStart }
+  { GLOBAL: CMONKEY 19cb:d42e rsc_WindowStart }
   WindowStart: Longint;
   { GLOBAL: EMONKEY 1a0e:d63a rsc_File }
+  { GLOBAL: CMONKEY 19cb:d432 rsc_File }
   RscFile: file;
 
 { FUNCTION: EMONKEY 177d:0025 rsc_Open }
+{ FUNCTION: CMONKEY 1792:0025 rsc_Open }
 procedure Open;
 begin
   Assign(RscFile, 'monkey.rsc');
@@ -45,6 +49,7 @@ begin
 end;
 
 { FUNCTION: EMONKEY 177d:0096 rsc_Close }
+{ FUNCTION: CMONKEY 1792:0096 rsc_Close }
 procedure Close;
 begin
   System.Close(RscFile);
@@ -52,6 +57,7 @@ begin
 end;
 
 { FUNCTION: EMONKEY 177d:00c2 rsc_Read }
+{ FUNCTION: CMONKEY 1792:00c2 rsc_Read }
 procedure Read(var Dest; Offset: Longint; Count: Word);
 var
   Got: Word;
@@ -67,5 +73,6 @@ begin
 end;
 
 { FUNCTION: EMONKEY 177d:018b rsc_UnitInit }
+{ FUNCTION: CMONKEY 1792:018b rsc_UnitInit }
 begin
 end.

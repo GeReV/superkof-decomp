@@ -268,8 +268,11 @@ def test_module_defaults(builds):
 def test_annotations_keyed_by_module(tmp_path):
     """Each build's check reads only its own annotations: KBD relabelled CMONKEY compares under --module
     CMONKEY (against EMONKEY's tables here) and is invisible to --module EMONKEY."""
-    d, exe = _kbd_variant(tmp_path, lambda t: t.replace("{ FUNCTION: EMONKEY", "{ FUNCTION: CMONKEY")
-                          .replace("{ GLOBAL: EMONKEY", "{ GLOBAL: CMONKEY"))
+    def relabel(t):  # drop KBD's real CMONKEY annotations, then turn the EMONKEY ones into CMONKEY ones
+        t = "\n".join(ln for ln in t.split("\n") if ": CMONKEY " not in ln)
+        return t.replace("{ FUNCTION: EMONKEY", "{ FUNCTION: CMONKEY").replace("{ GLOBAL: EMONKEY", "{ GLOBAL: CMONKEY")
+
+    d, exe = _kbd_variant(tmp_path, relabel)
     tables = ["--orig", str(REPO / "orig/EMONKEY.EXE"),
               *[a for f in ("funcs", "data", "segments") for a in
                 (f"--{f}", str(REPO / f"symbols/EMONKEY/{'functions' if f == 'funcs' else f}.csv"))]]
@@ -311,3 +314,19 @@ def test_rtl0c_runtime_is_cmonkeys(tmp_path):
     r = subprocess.run([str(REPO / "scripts/rtl-rawcheck"), str(o / "RTL0C.EXE"), "--module", "CMONKEY"],
                        capture_output=True, text=True, timeout=120)
     assert r.returncode == 0, r.stdout + r.stderr
+
+
+def test_units_match_cmonkey(tmp_path):
+    """RSC, SOUND and KBD are shared unchanged: each CGA harness (K_*C = {$DEFINE CGA} + the EGA harness, RtlSetC)
+    compares every routine EXACT/EQUAL against CMONKEY, and the unit segment as a whole."""
+    for prog, seg, n in (("K_RSCC", "RSC", 4), ("K_SNDC", "SOUND", 6), ("K_KBDC", "KBD", 7)):
+        o = tmp_path / prog
+        r = subprocess.run([str(PASBUILD), str(REPO / f"src/pascal/harness/{prog}.PAS"), "--out", str(o)],
+                           capture_output=True, text=True, timeout=300)
+        assert r.returncode == 0, r.stderr
+        r = subprocess.run([str(TPCMP), str(o / f"{prog}.EXE"), "--module", "CMONKEY",
+                            "--src", str(REPO / "src/pascal/harness"), "--only", seg, "--segment", seg,
+                            "--segment", "DOS", "--segment", "CRT", "--segment", "SYSTEM"],
+                           capture_output=True, text=True, timeout=300)
+        assert r.returncode == 0, r.stdout + r.stderr
+        assert f"-- {n + 4}/{n + 4} equal" in r.stdout, r.stdout
