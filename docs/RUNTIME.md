@@ -36,16 +36,24 @@ offsets.
 
 ## The raw check
 
-`tpcmp` does that mapping, so it is fair to ask what it hides. A plain byte walk over the three segments, with no
-normalisation, finds that every differing 16-bit word is one of two kinds:
+`tpcmp` does that mapping, so it is fair to ask what it hides. `scripts/rtl-rawcheck` walks the raw bytes of the
+three segments with no normalisation:
+
+```sh
+scripts/rtl-rawcheck build/pascal/RTL0/RTL0.EXE
+```
+
+It finds that every differing 16-bit word is one of two kinds:
 
 - **a relocated segment word**, relocated in both files: 3 in CRT, 3 in SYSTEM (both files have exactly 6
   relocations in these segments);
-- **a data-segment address moved by one constant per region**: the runtime's typed constants (below offset `0570`
+- **a data-segment address moved by one constant per region**: the runtime's typed constants (below offset `056a`
   of the original data segment) by +`0526`, 86 words, all in SYSTEM; its variables by +`d408`, 73 words in CRT and
   9 in SYSTEM.
 
 No other byte differs. The two shifts are just the difference between the two programs' data-segment layouts.
+The tool learns the shifts rather than being told them, and fails if a region needs a second one or a byte is left
+unexplained; the test suite runs it on RTL0 and on a copy with one byte flipped.
 
 ## What follows
 
@@ -54,4 +62,4 @@ No other byte differs. The two shifts are just the difference between the two pr
   land on routines `tpcmp` can match by name. This is what the unit harnesses in `src/pascal/harness/` (`K_*.PAS`)
   are built on: each one links a single game unit against the game's exact runtime.
 
-Last checked 2026-12-11 with the current tools: both tables above were reproduced.
+Last checked 2026-12-11: both results above were reproduced.

@@ -21,6 +21,7 @@
 !/scripts/rsc-dump
 !/scripts/pasbuild
 !/scripts/tpcmp
+!/scripts/rtl-rawcheck
 !/scripts/lib/
 !/scripts/tests/
 !/scripts/ghidra/

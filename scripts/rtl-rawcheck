@@ -1,0 +1,174 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.11"
+# dependencies = []
+# ///
+"""rtl-rawcheck — byte-walk the Turbo Pascal runtime segments of a build against the original EMONKEY.EXE.
+
+Why it exists: tpcmp reports the runtime segments of the RTL0 harness EQUAL to the original's, but EQUAL is a verdict
+after normalisation (relocations masked, data addresses mapped). This tool is the check that does not trust the
+normaliser: it compares the raw bytes of the DOS, CRT and SYSTEM segments and requires every differing 16-bit word to
+be one of two kinds:
+  - reloc    a word that is relocated in BOTH files (a segment value the loader patches);
+  - shift    a data-segment offset that differs by ONE constant per region of the original's data segment:
+             'const' (typed constants, below --const-end) and 'var' (variables, from --const-end up). The shifts are
+             learned, not given; a region that needs two different shifts fails.
+Anything else is printed as UNEXPLAINED. See docs/RUNTIME.md for the result on RTL0.
+
+Usage:
+  scripts/pasbuild src/pascal/harness/RTL0.PAS
+  scripts/rtl-rawcheck build/pascal/RTL0/RTL0.EXE
+  scripts/rtl-rawcheck NEW.EXE [--map NEW.MAP] [--orig orig/EMONKEY.EXE] [--segment NAME]... [--const-end HEX]
+The build's segment positions and lengths come from its TPC map (NEW.MAP beside NEW.EXE by default); the original's
+from symbols/segments.csv. A segment's length is the map's Stop - Start, as tpcmp counts it.
+
+Exit: 0 every difference explained (one shift per region); 1 a difference unexplained, a region with two shifts, or a
+segment length that differs; 2 usage or unreadable input.
+"""
+import argparse
+import csv
+import re
+import struct
+import sys
+from collections import Counter
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[1]
+LOAD_SEG = 0x1000          # the original as loaded (symbols/ addresses assume it)
+CONST_END = 0x056A         # original data segment: typed constants end here (the first variable is hs_File)
+
+
+def die(msg):
+    print(f'rtl-rawcheck: {msg}', file=sys.stderr)
+    sys.exit(2)
+
+
+def load_mz(path):
+    try:
+        b = Path(path).read_bytes()
+    except OSError as e:
+        die(f'{path}: {e.strerror}')
+    if b[:2] not in (b'MZ', b'ZM'):
+        die(f'{path}: not an MZ executable')
+    nrel, hdr_par, relofs = struct.unpack_from('<H', b, 6)[0], struct.unpack_from('<H', b, 8)[0], \
+        struct.unpack_from('<H', b, 0x18)[0]
+    relocs = set()
+    for i in range(nrel):
+        off, seg = struct.unpack_from('<HH', b, relofs + 4 * i)
+        relocs.add(seg * 16 + off)          # image-relative linear address of the relocated word
+    return b[hdr_par * 16:], relocs
+
+
+def map_segments(path):
+    segs = {}
+    try:
+        text = Path(path).read_text(encoding='latin-1')
+    except OSError as e:
+        die(f'{path}: {e.strerror}')
+    for m in re.finditer(r'^\s*([0-9A-F]{5})H\s+([0-9A-F]{5})H\s+[0-9A-F]{5}H\s+(\S+)\s+CODE', text, re.M):
+        start, stop = int(m.group(1), 16), int(m.group(2), 16)
+        segs[m.group(3).upper()] = (start, stop - start)
+    return segs
+
+
+def orig_segments():
+    out = {}
+    with open(REPO / 'symbols/segments.csv', newline='') as h:
+        for r in csv.DictReader(h):
+            out[r['name'].upper()] = (int(r['orig_seg'], 16) - LOAD_SEG) * 16
+    return out
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split('\n')[0], epilog='Exit: 0 explained, 1 not, 2 usage.')
+    ap.add_argument('exe')
+    ap.add_argument('--map')
+    ap.add_argument('--orig', default=str(REPO / 'orig/EMONKEY.EXE'))
+    ap.add_argument('--segment', action='append', help='segment name (default: DOS, CRT, SYSTEM)')
+    ap.add_argument('--const-end', default=f'{CONST_END:x}', help='end of the original typed constants (hex)')
+    a = ap.parse_args()
+    names = [s.upper() for s in (a.segment or ['DOS', 'CRT', 'SYSTEM'])]
+    const_end = int(a.const_end, 16)
+    orig, orel = load_mz(a.orig)
+    new, nrel = load_mz(a.exe)
+    nsegs = map_segments(a.map or Path(a.exe).with_suffix('.MAP'))
+    osegs = orig_segments()
+
+    shifts = {}                        # region -> learned shift
+    counts = Counter()
+    unexplained = 0
+    bad = False
+    for name in names:
+        if name not in nsegs:
+            die(f'segment {name} is not in the build map')
+        if name not in osegs:
+            die(f'segment {name} is not in symbols/segments.csv')
+        nb, n = nsegs[name]
+        ob = osegs[name]
+        later = [v for v in osegs.values() if v > ob]
+        if later and ob + n > min(later):
+            print(f'{name}: length {n} runs into the next original segment')
+            bad = True
+            continue
+
+        def word(buf, base, s):
+            return struct.unpack_from('<H', buf, base + s)[0]
+
+        def explain(s):
+            if (ob + s) in orel and (nb + s) in nrel:
+                return 'reloc'
+            ow, nw = word(orig, ob, s), word(new, nb, s)
+            region = 'const' if ow < const_end else 'var'
+            d = (ow - nw) & 0xFFFF
+            if region not in shifts:
+                return (region, d)             # not learned yet: a candidate
+            return f'{region}' if shifts[region] == d else None
+
+        i = 0
+        while i < n:
+            if orig[ob + i] == new[nb + i]:
+                i += 1
+                continue
+            # the differing word starts here, or a byte earlier when only its high byte differs
+            if i + 1 < n and orig[ob + i + 1] != new[nb + i + 1]:
+                starts = [i]
+            else:
+                starts = [i, i - 1] if i > 0 else [i]
+            kind = None
+            for s in starts:
+                k = explain(s)
+                if k is None:
+                    continue
+                if isinstance(k, tuple):        # learn a region's shift from an unambiguous word only
+                    if len(starts) > 1:
+                        continue
+                    shifts[k[0]] = k[1]
+                    k = k[0]
+                kind, at = k, s
+                break
+            if kind is None:
+                print(f'UNEXPLAINED {name}+{i:04x}: orig {orig[ob+i]:02x} new {new[nb+i]:02x}')
+                unexplained += 1
+                i += 1
+                continue
+            counts[(name, kind)] += 1
+            i = at + 2
+
+    for name in names:
+        parts = [f'{k} {counts[(name, k)]}' for k in ('reloc', 'const', 'var') if counts[(name, k)]]
+        print(f'{name:7} {", ".join(parts) if parts else "identical"}')
+    for region in ('const', 'var'):
+        if region in shifts:
+            print(f'shift {region}: +{shifts[region]:04x}')
+    o_in = sum(1 for x in orel if any(osegs[s] <= x < osegs[s] + nsegs[s][1] for s in names if s in nsegs))
+    n_in = sum(1 for x in nrel if any(nsegs[s][0] <= x < nsegs[s][0] + nsegs[s][1] for s in names if s in nsegs))
+    print(f'relocations in these segments: original {o_in}, build {n_in}')
+    if unexplained or bad or o_in != n_in:
+        print(f'rtl-rawcheck: FAIL ({unexplained} unexplained)')
+        return 1
+    print('rtl-rawcheck: every difference explained')
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

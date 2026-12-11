@@ -34,6 +34,7 @@ Put them in `orig/` at the repository root (that directory is git-ignored).
 | `src/pascal/EGA.PAS`                | unit: EGA mode 0Dh graphics (register access, page flipping, planar and masked blits, filled rectangles; also a PC-speaker sweep)                            |
 | `scripts/pasbuild`, `scripts/tpcmp` | build a program of `src/pascal`; compare a build with the original (see Building)                                                                            |
 | `scripts/rsc-dump`                  | decodes `MONKEY.RSC` into PNG images and a JSON inventory                                                                                                    |
+| `scripts/rtl-rawcheck`              | byte-walks the runtime segments of a build against the original (see `docs/RUNTIME.md`)
 | `scripts/ghidra/ImportSymbols.java` | a Ghidra script that applies `symbols/` to an import of `EMONKEY.EXE` (see Ghidra)
 | `symbols/`                          | the original executable's symbol table: every routine and named data object, by address (see `symbols/README.md`)                                            |
 

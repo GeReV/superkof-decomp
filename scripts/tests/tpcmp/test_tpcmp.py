@@ -232,3 +232,23 @@ def test_src_dir_wins_over_repo(tmp_path):
     d, exe = _kbd_variant(tmp_path, lambda t: "{ shifted }\n" * 25 + t)
     rc, out = _kbd_cmp(d, exe)
     assert rc == 0, out
+
+
+def test_rtl_rawcheck(tmp_path):
+    """docs/RUNTIME.md's raw check: RTL0's runtime differs from the original only by relocations and one data shift per
+    region; one flipped byte is caught."""
+    o = tmp_path / "RTL0"
+    r = subprocess.run([str(PASBUILD), str(REPO / "src/pascal/harness/RTL0.PAS"), "--out", str(o)],
+                       capture_output=True, text=True, timeout=300)
+    assert r.returncode == 0, r.stderr
+    check = REPO / "scripts/rtl-rawcheck"
+    r = subprocess.run([str(check), str(o / "RTL0.EXE")], capture_output=True, text=True, timeout=120)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "CRT     reloc 3, var 73" in r.stdout and "SYSTEM  reloc 3, const 86, var 9" in r.stdout, r.stdout
+    assert "shift const: +0526" in r.stdout and "shift var: +d408" in r.stdout, r.stdout
+    exe = bytearray((o / "RTL0.EXE").read_bytes())
+    hdr = int.from_bytes(exe[8:10], "little") * 16
+    exe[hdr + 0x380 + 0x100] ^= 1                      # a byte inside CRT (at 0380h in RTL0's map)
+    (o / "RTL0.EXE").write_bytes(exe)
+    r = subprocess.run([str(check), str(o / "RTL0.EXE")], capture_output=True, text=True, timeout=120)
+    assert r.returncode == 1 and "UNEXPLAINED CRT+0100" in r.stdout, r.stdout
