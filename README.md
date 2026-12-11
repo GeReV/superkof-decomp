@@ -36,7 +36,7 @@ Put them in `orig/` at the repository root (that directory is git-ignored).
 | `scripts/rsc-dump`                  | decodes `MONKEY.RSC` into PNG images and a JSON inventory                                                                                                    |
 | `scripts/rtl-rawcheck`              | byte-walks the runtime segments of a build against the original (see `docs/RUNTIME.md`)
 | `scripts/ghidra/ImportSymbols.java` | a Ghidra script that applies `symbols/` to an import of `EMONKEY.EXE` (see Ghidra)
-| `symbols/`                          | the original executable's symbol table: every routine and named data object, by address (see `symbols/README.md`)                                            |
+| `symbols/`                          | the original executable's symbol table (`symbols/EMONKEY/`): every routine and named data object, by address (see `symbols/README.md`)                       |
 
 Each routine carries an annotation naming the original routine it reproduces, by segment:offset in the
 original executable:
@@ -97,7 +97,7 @@ program of `src/pascal`, the harnesses included.
 ### Comparing with the original
 
 `scripts/tpcmp` compares a build with the original routine by routine. It reports each one as EXACT (same
-bytes), EQUAL (same after relocations, call targets and data addresses are mapped through `symbols/`), or a
+bytes), EQUAL (same after relocations, call targets and data addresses are mapped through `symbols/EMONKEY/`), or a
 match percentage, with an instruction diff on request. It is what guided the work while the build was not
 yet identical.
 
@@ -125,16 +125,16 @@ repository's license.
 
 ## Ghidra
 
-`scripts/ghidra/ImportSymbols.java` names every routine and data object of `symbols/` in a Ghidra import
+`scripts/ghidra/ImportSymbols.java` names every routine and data object of `symbols/EMONKEY/` in a Ghidra import
 of `EMONKEY.EXE`. Import the file with the default options (it then loads at segment `1000`, the base the
 addresses assume), copy the script into a Ghidra script directory such as `~/ghidra_scripts`, run
-`ImportSymbols` from the Script Manager and pick the `symbols/` directory. Routines the analysis missed are
+`ImportSymbols` from the Script Manager and pick the `symbols/EMONKEY/` directory. Routines the analysis missed are
 created; a runtime name such as `System.SCopy` goes into a `System` namespace. Run it before or after
 auto-analysis. Headless:
 
 ```sh
 analyzeHeadless PROJECT_DIR PROJECT -import orig/EMONKEY.EXE \
-    -scriptPath scripts/ghidra -postScript ImportSymbols.java symbols
+    -scriptPath scripts/ghidra -postScript ImportSymbols.java symbols/EMONKEY
 ```
 
 The script checks every address first and changes nothing if one lies outside the program, which is what

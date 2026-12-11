@@ -198,19 +198,22 @@ class BuildSide(_Base):
 class CensusSide(_Base):
     """The original EXE, its routines and data labels from the symbol table (symbols/), and a segment table."""
 
-    INIT_END = 0x056A  # first BSS variable (hs_File); typed constants end with System_Test8087 at 0569
-
     def __init__(self, exe, funcs_csv, segments_csv, data_csv):
         super().__init__(mz_mod.load(exe))
         self._seg_by_para, paras = {}, []
         self._prefixes = []  # (label prefix, owner): DGROUP ownership by label name
+        self.init_end = None  # DGROUP offset of the first variable: typed constants lie below it
         with open(segments_csv, newline="") as fh:
             for row in csv.DictReader(fh):
+                if row["name"] == "DATA" and row.get("init_end"):
+                    self.init_end = int(row["init_end"], 16)
                 if row.get("label_prefix"):
                     self._prefixes.append((row["label_prefix"], row["name"]))
                 para = int(row["orig_seg"], 16)
                 self._seg_by_para[para - LOAD_SEG] = row["name"]
                 paras.append((para - LOAD_SEG, row["name"]))
+        if self.init_end is None:
+            raise SideError(f"{segments_csv}: the DATA row has no init_end (first variable's DGROUP offset)")
         paras.sort()
         self._segs = {}
         for i, (p, n) in enumerate(paras):
@@ -247,6 +250,7 @@ class CensusSide(_Base):
                 if s == dpara:
                     self._labels.append((o, o + max(1, int(row["length"] or 1))))
                     self.label_name[o] = row["label"]
+        self.dgroup_para = dpara
         self._dbase = (dpara - LOAD_SEG) * 16 if dpara is not None else None
         self._label_starts = {a for a, _ in self._labels}
         self._lo = min((a for a, _ in self._labels), default=0)
@@ -287,9 +291,9 @@ class CensusSide(_Base):
         return v >= 0x100 and any(a <= v < b for a, b in self._labels)
 
     def ds_region(self, v):
-        """const|var: DGROUP's initialized part (typed constants) ends at 056a; variables
-        follow. TP lays the two out separately, so each gets its own shift."""
-        return "const" if v < self.INIT_END else "var"
+        """const|var: DGROUP's initialized part (typed constants) ends at init_end (segments.csv;
+        EMONKEY 056a); variables follow. TP lays the two out separately, so each gets its own shift."""
+        return "const" if v < self.init_end else "var"
 
     def ds_key(self, seg, v):
         """Shift key of DGROUP address v: (owning unit, region). Each unit's typed constants and

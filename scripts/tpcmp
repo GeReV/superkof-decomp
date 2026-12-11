@@ -3,18 +3,20 @@
 # requires-python = ">=3.11"
 # dependencies = ["capstone==5.0.7"]
 # ///
-# tpcmp — compare a Turbo Pascal rebuild against the original EMONKEY.EXE, routine by routine.
+# tpcmp — compare a Turbo Pascal rebuild against the original EMONKEY.EXE or CMONKEY.EXE, routine by routine.
 #
 # Why it exists: the Pascal rebuild (src/pascal) aims at a byte-identical EMONKEY.EXE. A raw
 # file diff reads "different" until the very last byte lines up, so it cannot guide the work.
 # tpcmp is this project's reccmp: it pairs each `{ FUNCTION: EMONKEY ssss:oooo name }`
-# annotated routine with the original (symbols/functions.csv), turns segment fixups, call targets and
+# annotated routine with the original (symbols/<MODULE>/functions.csv), turns segment fixups, call targets and
 # DGROUP addresses into symbols, and scores each routine. reccmp itself is PE/PDB-only.
 #
 # Usage:
 #   scripts/tpcmp build/pascal/K_KBD/K_KBD.EXE --only KBD          # summary table, exit 0 = all equal
 #   scripts/tpcmp build/pascal/K_KBD/K_KBD.EXE --diff 17b1:00aa     # side-by-side instruction diff
 #   scripts/tpcmp build/pascal/EMONKEY/EMONKEY.EXE --gate           # + raw whole-file comparison
+#   scripts/tpcmp build/pascal/CMONKEY/CMONKEY.EXE --module CMONKEY # the CGA build: orig/CMONKEY.EXE,
+#                                                                   # symbols/CMONKEY/, CMONKEY annotations
 #   scripts/tpcmp NEW.EXE --orig-exe OLD.EXE --orig-src DIR --src DIR   # rebuild vs rebuild (tests)
 #   scripts/tpcmp NEW.EXE --csv report.csv
 #   scripts/tpcmp build/pascal/RTL0/RTL0.EXE --no-routines --segment DOS --segment CRT --segment SYSTEM
@@ -71,14 +73,21 @@ def main(argv):
                     help="also compare a whole segment as one unit (e.g. SYSTEM; repeatable)")
     ap.add_argument("--csv", type=Path, help="write the per-routine report here")
     ap.add_argument("--gate", action="store_true", help="also compare the two files raw")
-    ap.add_argument("--orig", type=Path, default=REPO / "orig/EMONKEY.EXE")
-    ap.add_argument("--funcs", type=Path, default=SYMBOLS / "functions.csv")
-    ap.add_argument("--data", type=Path, default=SYMBOLS / "data.csv")
-    ap.add_argument("--segments", type=Path, default=SYMBOLS / "segments.csv")
+    ap.add_argument("--module", choices=("EMONKEY", "CMONKEY"), default="EMONKEY",
+                    help="which original: orig/<MODULE>.EXE, symbols/<MODULE>/, { FUNCTION: <MODULE> ... }")
+    ap.add_argument("--orig", type=Path, help="default orig/<MODULE>.EXE")
+    ap.add_argument("--funcs", type=Path, help="default symbols/<MODULE>/functions.csv")
+    ap.add_argument("--data", type=Path, help="default symbols/<MODULE>/data.csv")
+    ap.add_argument("--segments", type=Path, help="default symbols/<MODULE>/segments.csv")
     ap.add_argument("--orig-exe", type=Path, help="fixture mode: original is another TPC build")
     ap.add_argument("--orig-map", type=Path)
     ap.add_argument("--orig-src", type=Path, action="append", default=[])
     args = ap.parse_args(argv)
+    m = args.module
+    args.orig = args.orig or REPO / f"orig/{m}.EXE"
+    args.funcs = args.funcs or SYMBOLS / m / "functions.csv"
+    args.data = args.data or SYMBOLS / m / "data.csv"
+    args.segments = args.segments or SYMBOLS / m / "segments.csv"
 
     try:
         src = args.src + [REPO / "src/pascal"]  # --src first: the copy pasbuild compiled wins
@@ -90,10 +99,13 @@ def main(argv):
             new = sides.BuildSide(args.exe, args.map or args.exe.with_suffix(".MAP"), args.src,
                                   None, args.allow_dropped)
         else:
+            print(f"original: orig/{m}.EXE, symbols/{m}/" if (args.orig, args.funcs.parent) ==
+                  (REPO / f"orig/{m}.EXE", SYMBOLS / m) else
+                  f"original: {args.orig}, {args.funcs} (module {m})")
             orig = sides.CensusSide(args.orig, args.funcs, args.segments, args.data)
-            new = sides.BuildSide(args.exe, args.map or args.exe.with_suffix(".MAP"), src, "EMONKEY",
+            new = sides.BuildSide(args.exe, args.map or args.exe.with_suffix(".MAP"), src, m,
                                   args.allow_dropped)
-            orig.owner_of = {g.off: new.file_seg[g.file] for g in new.globals if g.seg == 0x1A0E}
+            orig.owner_of = {g.off: new.file_seg[g.file] for g in new.globals if g.seg == orig.dgroup_para}
         if args.only and args.only.upper() not in {r.seg for r in new.routines.values()}:
             raise sides.SideError(f"--only {args.only}: no annotated routine of this build is in that segment")
         keys = [] if args.no_routines else sorted(

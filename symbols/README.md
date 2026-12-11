@@ -1,4 +1,6 @@
-# Symbols of the original EMONKEY.EXE
+# Symbols of the original executables
+
+One directory per executable: `EMONKEY/` (the EGA build). Each holds the three files below.
 
 Addresses are `segment:offset` as the program is loaded at segment `1000` (so DGROUP is `1a0e`), the
 same form as the `{ FUNCTION: … }` and `{ GLOBAL: … }` annotations in `src/pascal`.
@@ -7,9 +9,9 @@ same form as the `{ FUNCTION: … }` and `{ GLOBAL: … }` annotations in `src/p
 |---|---|---|
 | `functions.csv` | 243 | `entry,name`: every routine, the game's own and the Turbo Pascal runtime's |
 | `data.csv` | 184 | `address,length,label`: every named data object, initialized data and variables |
-| `segments.csv` | 9 | `orig_seg,name,label_prefix,note`: the code segments and DGROUP, the rebuild unit each one became, and the label prefix that marks a data object as that unit's |
+| `segments.csv` | 9 | `orig_seg,name,label_prefix,init_end,note`: the code segments and DGROUP, the rebuild unit each one became, and the label prefix that marks a data object as that unit's; `init_end` (DATA row only) is DGROUP's first variable, below which lie the typed constants |
 
-`scripts/tpcmp` reads all three to find where each original routine and data object begins and ends.
+`scripts/tpcmp --module EMONKEY` (the default) reads all three to find where each original routine and data object begins and ends.
 A routine runs from its entry to the next one, so `functions.csv` must list every routine, runtime
 included.
 

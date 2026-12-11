@@ -80,8 +80,8 @@ def test_census_side_reads_original():
     import sys
     sys.path.insert(0, str(REPO / "scripts/lib"))
     from tpcmp import sides
-    c = sides.CensusSide(REPO / "orig/EMONKEY.EXE", REPO / "symbols/functions.csv",
-                         REPO / "symbols/segments.csv", REPO / "symbols/data.csv")
+    s = REPO / "symbols/EMONKEY"
+    c = sides.CensusSide(REPO / "orig/EMONKEY.EXE", s / "functions.csv", s / "segments.csv", s / "data.csv")
     k = {r.key: (r.start, r.end) for r in c.routines.values() if r.seg == "KBD"}
     assert k == {"17b1:0000": (0, 0xaa), "17b1:00aa": (0xaa, 0xd2), "17b1:00d2": (0xd2, 0xe4),
                  "17b1:00e4": (0xe4, 0x120), "17b1:0120": (0x120, 0x164), "17b1:0164": (0x164, 0x180),
@@ -252,3 +252,29 @@ def test_rtl_rawcheck(tmp_path):
     (o / "RTL0.EXE").write_bytes(exe)
     r = subprocess.run([str(check), str(o / "RTL0.EXE")], capture_output=True, text=True, timeout=120)
     assert r.returncode == 1 and "UNEXPLAINED CRT+0100" in r.stdout, r.stdout
+
+
+# ---- two builds: --module (CMONKEY, 2026-12-11) ---------------------------------------------
+
+def test_module_defaults(builds):
+    """--module CMONKEY reads orig/CMONKEY.EXE and symbols/CMONKEY/, and says so before comparing."""
+    r = subprocess.run([str(TPCMP), str(builds["a"]), "--module", "CMONKEY"],
+                       capture_output=True, text=True, timeout=300)
+    out = r.stdout + r.stderr
+    assert r.returncode != 0, out  # a fixture is not CMONKEY
+    assert "original: orig/CMONKEY.EXE, symbols/CMONKEY/" in out, out
+
+
+def test_annotations_keyed_by_module(tmp_path):
+    """Each build's check reads only its own annotations: KBD relabelled CMONKEY compares under --module
+    CMONKEY (against EMONKEY's tables here) and is invisible to --module EMONKEY."""
+    d, exe = _kbd_variant(tmp_path, lambda t: t.replace("{ FUNCTION: EMONKEY", "{ FUNCTION: CMONKEY")
+                          .replace("{ GLOBAL: EMONKEY", "{ GLOBAL: CMONKEY"))
+    tables = ["--orig", str(REPO / "orig/EMONKEY.EXE"),
+              *[a for f in ("funcs", "data", "segments") for a in
+                (f"--{f}", str(REPO / f"symbols/EMONKEY/{'functions' if f == 'funcs' else f}.csv"))]]
+    rc, out = _kbd_cmp(d, exe, "--module", "CMONKEY", *tables)
+    assert rc == 0, out
+    assert "-- 7/7 equal" in out, out
+    rc, out = _kbd_cmp(d, exe, "--module", "EMONKEY", *tables)
+    assert rc == 3 and "no annotated routine" in out, out

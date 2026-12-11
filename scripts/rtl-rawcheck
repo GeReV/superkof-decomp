@@ -3,7 +3,7 @@
 # requires-python = ">=3.11"
 # dependencies = []
 # ///
-"""rtl-rawcheck — byte-walk the Turbo Pascal runtime segments of a build against the original EMONKEY.EXE.
+"""rtl-rawcheck — byte-walk the Turbo Pascal runtime segments of a build against the original EMONKEY.EXE (or CMONKEY.EXE).
 
 Why it exists: tpcmp reports the runtime segments of the RTL0 harness EQUAL to the original's, but EQUAL is a verdict
 after normalisation (relocations masked, data addresses mapped). This tool is the check that does not trust the
@@ -18,9 +18,10 @@ Anything else is printed as UNEXPLAINED. See docs/RUNTIME.md for the result on R
 Usage:
   scripts/pasbuild src/pascal/harness/RTL0.PAS
   scripts/rtl-rawcheck build/pascal/RTL0/RTL0.EXE
-  scripts/rtl-rawcheck NEW.EXE [--map NEW.MAP] [--orig orig/EMONKEY.EXE] [--segment NAME]... [--const-end HEX]
+  scripts/rtl-rawcheck NEW.EXE [--module EMONKEY|CMONKEY] [--map NEW.MAP] [--orig orig/EMONKEY.EXE]
+                       [--segment NAME]... [--const-end HEX]
 The build's segment positions and lengths come from its TPC map (NEW.MAP beside NEW.EXE by default); the original's
-from symbols/segments.csv. A segment's length is the map's Stop - Start, as tpcmp counts it.
+from symbols/<MODULE>/segments.csv, which also gives the default --const-end (the DATA row's init_end). A segment's length is the map's Stop - Start, as tpcmp counts it.
 
 Exit: 0 every difference explained (one shift per region); 1 a difference unexplained, a region with two shifts, or a
 segment length that differs; 2 usage or unreadable input.
@@ -35,7 +36,6 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 LOAD_SEG = 0x1000          # the original as loaded (symbols/ addresses assume it)
-CONST_END = 0x056A         # original data segment: typed constants end here (the first variable is hs_File)
 
 
 def die(msg):
@@ -71,28 +71,38 @@ def map_segments(path):
     return segs
 
 
-def orig_segments():
-    out = {}
-    with open(REPO / 'symbols/segments.csv', newline='') as h:
-        for r in csv.DictReader(h):
-            out[r['name'].upper()] = (int(r['orig_seg'], 16) - LOAD_SEG) * 16
-    return out
+def orig_segments(module):
+    """(segment name -> image offset, init_end) from symbols/<module>/segments.csv."""
+    out, init_end = {}, None
+    path = REPO / 'symbols' / module / 'segments.csv'
+    try:
+        with open(path, newline='') as h:
+            for r in csv.DictReader(h):
+                out[r['name'].upper()] = (int(r['orig_seg'], 16) - LOAD_SEG) * 16
+                if r['name'] == 'DATA' and r.get('init_end'):
+                    init_end = int(r['init_end'], 16)
+    except OSError as e:
+        die(f'{path}: {e.strerror}')
+    return out, init_end
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0], epilog='Exit: 0 explained, 1 not, 2 usage.')
     ap.add_argument('exe')
     ap.add_argument('--map')
-    ap.add_argument('--orig', default=str(REPO / 'orig/EMONKEY.EXE'))
+    ap.add_argument('--module', choices=('EMONKEY', 'CMONKEY'), default='EMONKEY')
+    ap.add_argument('--orig', help='default orig/<MODULE>.EXE')
     ap.add_argument('--segment', action='append', help='segment name (default: DOS, CRT, SYSTEM)')
-    ap.add_argument('--const-end', default=f'{CONST_END:x}', help='end of the original typed constants (hex)')
+    ap.add_argument('--const-end', help='end of the original typed constants (hex; default: init_end)')
     a = ap.parse_args()
     names = [s.upper() for s in (a.segment or ['DOS', 'CRT', 'SYSTEM'])]
-    const_end = int(a.const_end, 16)
-    orig, orel = load_mz(a.orig)
+    osegs, init_end = orig_segments(a.module)
+    if a.const_end is None and init_end is None:
+        die(f'symbols/{a.module}/segments.csv: the DATA row has no init_end; pass --const-end')
+    const_end = int(a.const_end, 16) if a.const_end else init_end
+    orig, orel = load_mz(a.orig or REPO / f'orig/{a.module}.EXE')
     new, nrel = load_mz(a.exe)
     nsegs = map_segments(a.map or Path(a.exe).with_suffix('.MAP'))
-    osegs = orig_segments()
 
     shifts = {}                        # region -> learned shift
     counts = Counter()
@@ -102,7 +112,7 @@ def main():
         if name not in nsegs:
             die(f'segment {name} is not in the build map')
         if name not in osegs:
-            die(f'segment {name} is not in symbols/segments.csv')
+            die(f'segment {name} is not in symbols/{a.module}/segments.csv')
         nb, n = nsegs[name]
         ob = osegs[name]
         later = [v for v in osegs.values() if v > ob]
