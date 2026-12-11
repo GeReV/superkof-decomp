@@ -25,6 +25,7 @@ Put them in `orig/` at the repository root (that directory is git-ignored).
 | path                                | what                                                                                                                                                         |
 | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `docs/PROGRAM.md`                   | how the game works: start-up, the game cycle, levels and lives, one frame, keys, content, known defects                                                      |
+| `docs/RUNTIME.md`                   | why the runtime in the rebuild is the original's: the test and the raw byte check
 | `src/pascal/EMONKEY.PAS`            | the main program: shared types, typed constants and variables at their original addresses, a `forward` declaration for every routine, and the statement part |
 | `src/pascal/M1.INC` … `M5.INC`      | the main program's routines, in their original address order                                                                                                 |
 | `src/pascal/RSC.PAS`                | unit: the `MONKEY.RSC` resource loader                                                                                                                       |
@@ -106,7 +107,8 @@ scripts/tpcmp build/pascal/EMONKEY/EMONKEY.EXE --diff 1000:0000
 
 `src/pascal/harness/` holds small programs that link one unit at a time against the game's exact set of
 runtime routines (`RTLSET.PAS`). They were used to match each unit before the whole program was identical,
-and the tests still build them.
+and the tests still build them. `docs/RUNTIME.md` shows that this runtime set links byte-identical to the
+game's, which is what the harnesses rely on.
 
 ### Tests
 
