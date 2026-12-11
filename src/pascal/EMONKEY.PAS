@@ -27,15 +27,18 @@ const
 type
   TPos = array[1..2] of Integer;          { x, y }
   PPos = ^TPos;                           { passes a whole record as a TPos (1ce9, 1d12, 1f9d) }
+
   TImgDesc = record                       { one sprite frame: 4 planes interleaved }
     Data: Pointer;
     WidthBytes: Integer;                  { Integer: obj_ProbeGround adds it to X in 16 bits, compares signed }
     Rows: Integer;
   end;
+
   TSprite = record                        { frame is 1-based }
     Frame: array[1..13] of TImgDesc;
     FrameCount: Byte;
   end;
+
   TTile = record                          { 514 bytes; tile_Set is 0-based }
     case Byte of
       0: (Frame: array[0..3, 0..3, 1..32] of Byte;   { [frame, plane] rows: 0df2..0e18 (f*80h + k*20h) }
@@ -43,31 +46,38 @@ type
           Attribute: Byte);
       1: (Flat: array[0..3, 0..127] of Byte);        { [frame, plane*32 + byte]: 5b90..5bbf }
   end;
+
   TWarp = record
     Level: Byte;
     X, Y: Integer;
   end;
+
   TParallax = record
     X, Y, BaseX: Integer;
     Sprite: Byte;
   end;
+
   TShot = record
     X, Y: Integer;
     Image: Byte;
     Dy, Dx: ShortInt;
   end;
+
   TBlock = record
     Left, Top, Right, Bottom: Integer;
     Class_: Byte;
   end;
+
   TTrailSlot = record
     X, Y: Integer;
     Frame: Byte;
   end;
+
   THiScore = record
     Name: string[6];                      { CP862 Hebrew, visual order }
     Score: Longint;
   end;
+
   TObject = record                        { 19 bytes; docs/decisions/EMONKEY.TObject-fields.csv }
     X, Y: Integer;
     Aux, Hp, GroundBlock, Sprite, Frame: Byte;
@@ -76,6 +86,7 @@ type
     Kind: ShortInt;                       { KIND_*; signed: obj_KindPoints[Kind] is CBW (1e9d) }
     Persistent, CollClass, GroundClass: Byte;
   end;
+
   TSceneActor = record                   { attract scene; Pos: passed as TPos to spr_DrawClipped (2b4e) }
     case Byte of
       0: (X, Y: Integer;
@@ -434,8 +445,10 @@ begin
         hud_RefillEnergyBar;
 
         game_LoopIndex := 9;
+
         while (hs_Table[game_LoopIndex - 1].Score < game_Score) and (game_LoopIndex > 1) do
           Dec(game_LoopIndex);
+
         if game_LoopIndex < 9 then
           hs_EnterName(game_LoopIndex);
 
@@ -494,6 +507,7 @@ begin
           hud_EraseItemOnPage(1, 0, 0);
           p1_SuperJumpTimer := 0;
         end;
+
         if p1_InvincibleTimer > 0 then
         begin
           hud_EraseItemOnPage(0, 1, 1);

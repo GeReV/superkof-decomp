@@ -11,16 +11,19 @@ begin
   for Tile := 0 to tile_LastIndex do
     for FrameIdx := 0 to tile_Set[Tile].FrameCount - 1 do begin
       tile_VramOffset[Tile, FrameIdx] := VramOfs;
+
       for Plane := 0 to 3 do begin
         Port[$3C4] := 2;
         Port[$3C5] := 1 shl Plane;
 
         Addr := VramOfs;
+
         for ByteIdx := 0 to 31 do begin
           Mem[$A000:Addr] := tile_Set[Tile].Flat[FrameIdx, Plane * 32 + ByteIdx];
           Inc(Addr);
         end;
       end;
+
       VramOfs := Addr;
     end;
 end;
@@ -351,6 +354,7 @@ var
   I: Byte;
 begin
   Dec(game_Lives);
+
   if game_Lives > 0 then
     for I := 0 to 1 do begin
       Ega.SetDrawPage(1 - Ega.DrawPage);
@@ -383,15 +387,19 @@ begin
   Rsc.Read(hud_DigitFont, 27, 1280);
 
   RscPos := 1307;
+
   for I := 0 to 5 do
     spr_ReadImage(spr_ProjectileImages[I]);
 
   Sprite := 0;
+
   repeat
     Rsc.Read(spr_Table[Sprite].FrameCount, RscPos, 1);
     Inc(RscPos);
+
     for I := 1 to spr_Table[Sprite].FrameCount do
       spr_ReadImage(spr_Table[Sprite].Frame[I]);
+
     Inc(Sprite);
   until Sprite > 32;
 end;
@@ -426,6 +434,7 @@ begin
 
   if Rank < 8 then
     Move(hs_Table[Rank], hs_Table[Rank + 1], (8 - Rank) * 11);
+
   hs_Table[Rank].Score := game_Score;
 
   Ega.ShowPage(0);
@@ -437,6 +446,7 @@ begin
 
   Str(hs_Table[Rank].Score, Text);
   Text := Copy('00000', 1, 5 - Length(Text)) + Text;
+
   if Length(Text) > 5 then
     Text := Copy(Text, 1, 5);
 
@@ -455,6 +465,7 @@ begin
     Ega.FillRect(Pos * 2 + 8 - 2, 157, Pos * 2 + 8 - 1, 159, 9);
 
     game_LastKey := Kbd.ReadScan;
+
     if (game_LastKey = $4B) and (Pos > 1) then
       Dec(Pos)
     else if (game_LastKey = $4D) and (Pos < 6) then
@@ -463,13 +474,16 @@ begin
       Pos := 7
     else begin
       Ch := hs_LatinToHebrew(UpCase(Kbd.ScanToAscii[game_LastKey]));
+
       if Ch in [' ', #$80..#$9A] then begin
         Text[Pos] := Ch;
+
         if Pos > 1 then
           Dec(Pos);
       end;
     end;
   until Pos = 7;
+
   hs_Table[Rank].Name := Text;
 
   Assign(hs_File, 'score.dat');

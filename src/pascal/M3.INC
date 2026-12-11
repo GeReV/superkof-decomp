@@ -16,6 +16,7 @@ var
   I: Byte;
 begin
   Ega.SetDrawPage(Ega.ShownPage);
+
   for I := 2 to game_Level do
     with spr_Table[31].Frame[scr_MapTrail[I, 3]] do
       Ega.PutSpriteMasked(scr_MapTrail[I, 1], scr_MapTrail[I, 2], 0, 0, WidthBytes, Rows, WidthBytes, Rows, Data);
@@ -49,6 +50,7 @@ var
 
     repeat
     until Abs(Mem[$40:$6C] - game_LastBiosTick) >= 2;
+
     game_LastBiosTick := Mem[$40:$6C];
 
     g_objects[1].X := Scene.Walkers[1].X;
@@ -70,9 +72,11 @@ var
         end;
 
         spr_DrawClipped(spr_Table[Sprite].Frame[Frame], Pos);
+
         if (Sprite = 1) or (Sprite = $29) then
           p1_DrawCompanion;
       end;
+
       Dec(WalkerCount);
     end;
 
@@ -91,10 +95,12 @@ var
           Dx := 1
         else if X > 22 then
           Dx := -1;
+
         if Y < 10 then
           Dy := 4
         else if Y >= 70 then
           Dy := -4;
+
         X := X + Dx;
         Y := Y + Dy;
 
@@ -168,6 +174,7 @@ var
     end
     else
       Scene.Walkers[2].Frame := 3;
+
     Dec(Scene.Walkers[2].X);
   end;
 
@@ -209,6 +216,7 @@ begin
     Scene.Walkers[1].Y := 111;
     Scene.Walkers[1].Sprite := 1;
     Scene.Walkers[1].Frame := 1;
+
     while not Kbd.KeyPressed and (Scene.Walkers[1].X <= 26) do
     begin
       attract_DrawSceneFrame(1, 0);
@@ -223,6 +231,7 @@ begin
     Scene.Walkers[2].Y := 130;
     Scene.Walkers[2].Sprite := 14;
     Scene.Walkers[2].Frame := 3;
+
     while not Kbd.KeyPressed and (Scene.Walkers[2].X >= -2) do
     begin
       attract_DrawSceneFrame(2, $FF);
@@ -239,18 +248,22 @@ begin
     Scene.Walkers[1].Dy := -8;
     Scene.Walkers[2].X := -2;
     Scene.Walkers[2].Frame := 1;
+
     while not Kbd.KeyPressed and (Scene.Walkers[1].X <= 26) do
     begin
       attract_DrawSceneFrame(2, $FF);
       Scene.Walkers[2].Frame := 3 - Scene.Walkers[2].Frame;
       Inc(Scene.Walkers[1].Y, Scene.Walkers[1].Dy);
       Inc(Scene.Walkers[1].Dy, 2);
+
       if Scene.Walkers[1].Dy > 8 then
         Scene.Walkers[1].Dy := -8;
+
       if Scene.Walkers[1].Dy < 0 then
         Scene.Walkers[1].Frame := 3
       else
         Scene.Walkers[1].Frame := 4;
+
       Inc(Scene.Walkers[1].X);
       Inc(Scene.Walkers[2].X);
     end;
@@ -271,6 +284,7 @@ begin
     Scene.Walkers[4].Frame := 1;
     Scene.Walkers[3].Sprite := 10;
     Scene.Walkers[4].Y := 100;
+
     while not Kbd.KeyPressed and (Scene.Walkers[4].X >= -2) do
     begin
       attract_DrawSceneFrame(4, $FF);
@@ -291,6 +305,7 @@ begin
     Scene.Walkers[3].Frame := 1;
     Scene.Walkers[4].X := -2;
     Scene.Walkers[4].Frame := 2;
+
     while not Kbd.KeyPressed and (Scene.Walkers[1].X <= 26) do
     begin
       attract_DrawSceneFrame(4, $FF);
@@ -311,6 +326,7 @@ begin
     Scene.Walkers[2].Flag := 0;
     Scene.Walkers[2].Sprite := $1A;
     Scene.Walkers[2].Y := 80;
+
     while not Kbd.KeyPressed and (Scene.Walkers[2].X >= -10) do
     begin
       attract_DrawSceneFrame(2, $FF);
@@ -327,6 +343,7 @@ begin
     Scene.Walkers[2].Frame := 1;
     Scene.Walkers[2].Y := 114;
     Scene.Walkers[2].X := -5;
+
     while not Kbd.KeyPressed and (Scene.Walkers[2].X <= 26) do
     begin
       attract_DrawSceneFrame(2, 0);
@@ -340,6 +357,7 @@ begin
     Scene.Walkers[1].X := 26;
     Scene.Walkers[1].Frame := 5;
     Scene.Walkers[1].Y := 130;
+
     while not Kbd.KeyPressed and (Scene.Walkers[1].X >= -2) do
     begin
       attract_DrawSceneFrame(1, $FF);
@@ -364,8 +382,10 @@ begin
   vid_ScrollInPlayfield;
 
   Kbd.Flush;
+
   if ShowTrail then
     scr_DrawMapTrail;
+
   game_LastKey := Kbd.ReadScan;
 end;
 
@@ -407,9 +427,11 @@ begin
         Glyph := FontSet * 28 + Ord(Text[I]) - $80 + 2
       else
         Glyph := 0;
+
       Ega.PutPlanes(Col * 2 + 2, Row * 16 + 16, 0, 0, 2, 16, 2, 16, tile_Set[Glyph].Frame[0, 0],
         tile_Set[Glyph].Frame[0, 1], tile_Set[Glyph].Frame[0, 2], tile_Set[Glyph].Frame[0, 3]);
     end;
+
     Inc(Col);
   end;
 end;
@@ -430,6 +452,7 @@ begin
   for I := 1 to 8 do
   begin
     Score := hs_Table[I].Score;
+
     if Score > 99999 then
       Score := 99999;
 
@@ -451,6 +474,7 @@ begin
   for Pass := 0 to 1 do
   begin
     Ega.SetDrawPage(1 - Ega.DrawPage);
+
     for I := 0 to Lives - 2 do
       Ega.PutPlanes(I * 2 + 28, 156, 0, 0, 2, 19, 2, 19, TScreen(spr_Table[1].Frame[1].Data^)[$26],
         TScreen(spr_Table[1].Frame[1].Data^)[$4C], TScreen(spr_Table[1].Frame[1].Data^)[$72],

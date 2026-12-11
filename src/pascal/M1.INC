@@ -25,6 +25,7 @@ begin
     SrcX := 2 - DstX;
     DstX := 2;
   end;
+
   if DstX + Width > $19 then
     Width := $19 - DstX + 1;
 
@@ -34,6 +35,7 @@ begin
     SrcY := $10 - DstY;
     DstY := $10;
   end;
+
   if DstY + Height > $AF then
     Height := $AF - DstY + 1;
 
@@ -52,6 +54,7 @@ begin
   if Obj.Dx > 0 then
   begin
     RightEdge := spr_Table[Obj.Sprite].Frame[Obj.Frame].WidthBytes + Obj.X - 1;
+
     for I := 1 to coll_BlockCount do
       if (coll_Blocks[I].Class_ = 1) and (coll_Blocks[I].Left <= Obj.Dx + RightEdge) and
         (coll_Blocks[I].Left > RightEdge) and
@@ -81,6 +84,7 @@ begin
   if Obj.Dy > 0 then
   begin
     BottomEdge := spr_Table[Obj.Sprite].Frame[1].Rows + Obj.Y - 1;
+
     for I := 1 to coll_BlockCount do
       if ((coll_Blocks[I].Class_ = 2) or (coll_Blocks[I].Class_ = 1) or (coll_Blocks[I].Class_ = 4)) and
         (coll_Blocks[I].Top <= Obj.Dy + BottomEdge) and (coll_Blocks[I].Top > BottomEdge) and
@@ -110,6 +114,7 @@ var
   I: Byte;
 begin
   I := 1;
+
   while (I <= coll_BlockCount) and not
     ((coll_Blocks[I].Left <= spr_Table[Obj.Sprite].Frame[1].WidthBytes + Obj.X - 1) and
      (coll_Blocks[I].Right >= Obj.X) and
@@ -255,6 +260,7 @@ begin
   for Page := 0 to 1 do
   begin
     Ega.SetDrawPage(1 - Ega.DrawPage);
+
     for I := 1 to 5 do
     begin
       Digit := Ord(Digits[I]) - $30;
@@ -272,6 +278,7 @@ begin
   for Page := 0 to 1 do
   begin
     Ega.SetDrawPage(1 - Ega.DrawPage);
+
     for I := 1 to 10 do
       Ega.PutPlanes(I + $1B, Abs(Ega.DrawPage - I mod 2) + $76, 0, 0, 1, $10, 1, $10,
         PByteArr(spr_Table[5].Frame[1].Data)^[$10], PByteArr(spr_Table[5].Frame[1].Data)^[$20],
@@ -315,6 +322,7 @@ begin
   for Page := 0 to 1 do
   begin
     Ega.SetDrawPage(1 - Ega.DrawPage);
+
     with spr_Table[$10].Frame[Frame] do
       Ega.PutPlanesMasked(Col * 3 + $1D, Row * $13 + $12, 0, 0, WidthBytes, Rows, WidthBytes, Rows,
         PByteArr(Data)^[WidthBytes * Rows], PByteArr(Data)^[WidthBytes * Rows * 2],
@@ -644,6 +652,7 @@ begin
   end;
 
   FirstCol := game_ScrollX div 2;
+
   if Boolean(game_ScrollX mod 2) then
   begin
     StartCol := 1;
@@ -654,10 +663,12 @@ begin
     begin
       with tile_Set[map_Tiles[FirstCol, Row]] do
         AnimFrame := game_FrameCounter mod FrameCount;
+
       tile_DrawRightHalfAtLeftEdge(ScreenY, map_Tiles[FirstCol, Row], AnimFrame);
 
       with tile_Set[map_Tiles[FirstCol + $C, Row]] do
         AnimFrame := game_FrameCounter mod FrameCount;
+
       tile_DrawLeftHalfAtRightEdge(ScreenY, map_Tiles[FirstCol + $C, Row], AnimFrame);
 
       Inc(ScreenY, $10);
@@ -670,16 +681,20 @@ begin
   end;
 
   ScreenCol := StartCol + 2;
+
   for MapCol := StartCol to $B do
   begin
     ScreenY := $10;
+
     for Row := 0 to 9 do
     begin
       with tile_Set[map_Tiles[FirstCol + MapCol, Row]] do
         AnimFrame := game_FrameCounter mod FrameCount;
+
       tile_Draw(ScreenCol, ScreenY, map_Tiles[FirstCol + MapCol, Row], AnimFrame);
       Inc(ScreenY, $10);
     end;
+
     Inc(ScreenCol, 2);
   end;
 

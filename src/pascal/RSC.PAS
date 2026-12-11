@@ -34,7 +34,6 @@ begin
   {$I-}
   Reset(RscFile, 1);
   {$I+}
-
   if IOResult > 0 then
   begin
     WriteLn('Unable to open MONKEY.RSC');

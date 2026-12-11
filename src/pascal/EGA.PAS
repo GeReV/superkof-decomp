@@ -160,6 +160,7 @@ begin
   DstOffset := 40 * DstY + DstX;
 
   inline($FC);                                  { CLD }
+
   for Y := SrcY to SrcY + GHeight - 1 do
   begin
     asm
@@ -517,6 +518,7 @@ begin
 
   SetSeqReg(2, Color);
   Ofs := Y1 * 40 + X1;
+
   while Ofs <= EndOfs do
   begin
     FillChar(DrawPtr^[Ofs], X2 - X1 + 1, $FF);
@@ -525,6 +527,7 @@ begin
 
   SetSeqReg(2, 15 - Color);
   Ofs := Y1 * 40 + X1;
+
   while Ofs <= EndOfs do
   begin
     FillChar(DrawPtr^[Ofs], X2 - X1 + 1, 0);
@@ -540,6 +543,7 @@ var
 begin
   LeftOfs := 40 * Y1 + X1 div 8;
   LeftCol := X1 div 8;
+
   if X1 mod 8 > 0 then
   begin
     Mask := $FF shr (X1 mod 8);
@@ -547,6 +551,7 @@ begin
 
     Ofs := LeftOfs;
     SetSeqReg(2, Color);
+
     for Y := Y1 to Y2 do
     begin
       Latch := DrawPtr^[Ofs];
@@ -556,6 +561,7 @@ begin
 
     Ofs := LeftOfs;
     SetSeqReg(2, 15 - Color);
+
     for Y := Y1 to Y2 do
     begin
       Latch := DrawPtr^[Ofs];
@@ -568,6 +574,7 @@ begin
 
   RightOfs := 40 * Y1 + X2 div 8;
   RightCol := X2 div 8;
+
   if X2 mod 8 < 7 then
   begin
     Mask := $FF shl (7 - X2 mod 8);
@@ -575,6 +582,7 @@ begin
 
     Ofs := RightOfs;
     SetSeqReg(2, Color);
+
     for Y := Y1 to Y2 do
     begin
       Latch := DrawPtr^[Ofs];
@@ -584,6 +592,7 @@ begin
 
     Ofs := RightOfs;
     SetSeqReg(2, 15 - Color);
+
     for Y := Y1 to Y2 do
     begin
       Latch := DrawPtr^[Ofs];

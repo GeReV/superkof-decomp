@@ -81,16 +81,19 @@ begin
   else
   begin
     KeyDown[LastScan] := True;
+
     if not (LastScan in NoBufferSet) then
     begin
       Ring[RingWrite] := LastScan and $7F;
       Inc(RingWrite);
+
       if RingWrite > 16 then
         RingWrite := 1;
 
       if RingWrite = RingRead then
       begin
         Inc(RingRead);
+
         if RingRead > 16 then
           RingRead := 1;
       end;
@@ -118,8 +121,10 @@ function ReadScan: Byte;
 begin
   repeat
   until RingWrite <> RingRead;
+
   ReadScan := Ring[RingRead];
   Inc(RingRead);
+
   if RingRead > 16 then
     RingRead := 1;
 end;

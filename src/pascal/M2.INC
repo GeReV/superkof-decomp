@@ -48,6 +48,7 @@ var
   I: Byte;
 begin
   coll_BlockCount := obj_Count - 1;
+
   for I := 2 to obj_Count do
     with g_objects[I] do
     begin
@@ -73,10 +74,13 @@ begin
 
   if RowMin < 0 then
     RowMin := 0;
+
   if RowMax > 9 then
     RowMax := 9;
+
   if ColMin < 0 then
     ColMin := 0;
+
   if ColMax > lvl_MapWidth then
     ColMax := lvl_MapWidth;
 
@@ -100,6 +104,7 @@ var
   I: Byte;
 begin
   I := 1;
+
   while (I < obj_Count) and not
     (((coll_Blocks[I].Class_ = 2) or (coll_Blocks[I].Class_ = 7)) and
      (coll_Blocks[I].Right >= g_objects[1].X) and (coll_Blocks[I].Left <= g_objects[1].X + 1) and
@@ -118,6 +123,7 @@ var
   I: Byte;
 begin
   I := 1;
+
   while (I < obj_Count) and not
     ((coll_Blocks[I].Class_ = 6) and (coll_Blocks[I].Right >= g_objects[1].X) and
      (coll_Blocks[I].Left <= spr_Table[g_objects[1].Sprite].Frame[g_objects[1].Frame].WidthBytes + g_objects[1].X - 1) and
@@ -139,6 +145,7 @@ begin
   if g_objects[1].Frame <> 13 then
   begin
     p1_CompanionPos[2] := g_objects[1].Y;
+
     if (g_objects[1].Frame <= 4) or (g_objects[1].Frame = 9) or (g_objects[1].Frame = 11) then
     begin
       p1_CompanionPos[1] := g_objects[1].X - 1;
@@ -166,6 +173,7 @@ begin
       SpriteIdx := 32
     else
       SpriteIdx := 39;
+
     spr_DrawClipped(spr_Table[SpriteIdx].Frame[FrameBase + Ega.DrawPage + 1], p1_CompanionPos);
   end;
 end;
@@ -180,6 +188,7 @@ begin
   for Step := 1 to spr_Table[g_objects[ObjIdx].Sprite].FrameCount + 1 do
   begin
     DoorFrame := Step;
+
     if DoorFrame > spr_Table[g_objects[ObjIdx].Sprite].FrameCount then
       Dec(DoorFrame);
 
@@ -201,6 +210,7 @@ begin
     game_EntryY := Y;
     game_EntryX := X;
   end;
+
   game_EntryFrame := g_objects[1].Frame;
   game_EntryMode := 2;
 end;
@@ -211,6 +221,7 @@ var
   I: Byte;
 begin
   I := 1;
+
   if p1_InvincibleTimer > 0 then
     coll_PlayerTouchesDeadly := False
   else
@@ -241,6 +252,7 @@ begin
     Inc(game_Score, obj_KindPoints[g_objects[ObjIdx].Kind] * (g_objects[ObjIdx].Hp + 1));
     g_objects[ObjIdx].Hp := 0;
   end;
+
   game_ScoreChanged := 1;
 end;
 
@@ -264,6 +276,7 @@ begin
     begin
       HitLeft := 0;
       HitRight := 1;
+
       if Dx > 0 then
         HitLeft := -1
       else if Dx < 0 then
@@ -274,6 +287,7 @@ begin
       spr_DrawClipped(spr_ProjectileImages[Image + Ega.DrawPage], PPos(@X)^);
 
       Target := obj_Count;
+
       while (Target > 1) and
         ((g_objects[Target].Kind = 4) or (g_objects[Target].Kind = 5) or (g_objects[Target].Kind = 1) or
          (g_objects[Target].X > HitRight + X) or (g_objects[Target].Y > Y + 11) or
@@ -294,6 +308,7 @@ begin
       begin
         X := X + Dx;
         Y := Y + Dy;
+
         if (X < game_ScrollX - 1) or (X - game_ScrollX > 24) or (Y < -16) then
         begin
           obj_Projectiles[I] := obj_Projectiles[obj_ProjectileCount];
@@ -468,6 +483,7 @@ begin
       if obj_Count < 15 then
       begin
         Inc(obj_Count);
+
         with g_objects[obj_Count] do
         begin
           Dx := 0;
@@ -516,12 +532,14 @@ begin
           end;
 
           coll_BlockCount := 0;
+
           if (X div 2 > lvl_MapWidth) or (X < 0) then
             Dec(obj_Count)
           else
           begin
             coll_AddMapBlocksAround(obj_Count);
             I := 1;
+
             while (I <= coll_BlockCount) and not
               ((coll_Blocks[I].Left <= spr_Table[Sprite].Frame[1].WidthBytes + X - 1) and
                (coll_Blocks[I].Top <= spr_Table[Sprite].Frame[1].Rows + Y - 1) and

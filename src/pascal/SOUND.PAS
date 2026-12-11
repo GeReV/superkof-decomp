@@ -14,6 +14,7 @@ type
     Ticks: Word;
     Divisor: Word;          { PIT channel 2 divisor; 0 = rest }
   end;
+
   TuneTable = array[0..1000] of TuneNote;
   PTuneTable = ^TuneTable;
 
@@ -52,14 +53,17 @@ var
   Divisor: Word;
 begin
   inline($FB);                                  { STI }
+
   if Playing then
   begin
     Dec(TicksLeft);
+
     if TicksLeft = 0 then
     begin
       if NoteIndex > LastIndex then
       begin
         Dec(RepeatsLeft);
+
         if LoopForever or (RepeatsLeft > 0) then
           NoteIndex := 0
         else
@@ -76,6 +80,7 @@ begin
         inline($FA);                            { CLI }
         Port[$43] := $B6;
         Divisor := CurTune^[NoteIndex].Divisor;
+
         if Divisor <> 0 then
         begin
           Port[$42] := Lo(Divisor);
@@ -88,6 +93,7 @@ begin
         Inc(NoteIndex);
         Retrigger := False;
       end;
+
       inline($FB);                              { STI }
     end
     else if Retrigger then
