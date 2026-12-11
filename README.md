@@ -1,35 +1,39 @@
 # Super Kof — decompilation
 
-A source reconstruction of **Super Kof** (Hebrew for "Super Monkey"), a 1991 MS-DOS action game by
-BUG Multisystem Ltd. The game was written in Borland Turbo Pascal 6.0. The Pascal source in this repository
+A source reconstruction of **Super Kof** (Hebrew for "Super Monkey"), a 1991 MS-DOS action game by Udi and Yuval Aharoni, published by BUG Multisystem Ltd.
+
+![Intro screen](.github/screenshot.png)
+
+[Super Kof on MobyGames](https://www.mobygames.com/game/41041/super-kof/)
+
+The game was written in Borland Turbo Pascal 6.0. The Pascal source in this repository
 compiles with Turbo Pascal 6.0 to an `EMONKEY.EXE` (the EGA build) that is **byte-identical** to the original.
 
-The game also shipped as `CMONKEY.EXE`, a CGA build (320×200, 4 colours) that shares `MONKEY.RSC`. It is not
-covered yet: only the EGA build is reconstructed.
+The game also shipped as `CMONKEY.EXE`, a CGA build (320×200, 4 colours) that shares `MONKEY.RSC`. It is not covered yet: only the EGA build is reconstructed.
 
 No game files are included. To use anything here you need your own copy of the game.
 
-| file | sha256 |
-|---|---|
+| file          | sha256                                                             |
+| ------------- | ------------------------------------------------------------------ |
 | `EMONKEY.EXE` | `bf70835a5f7eff9fbd4fd95486b720d775e8f130ba1380ed689f13c04c9fda2b` |
-| `MONKEY.RSC` | `1f4cd6138edd51f6a53f088ee43038a800698c2f44cc5c5b4fe2a198e0b2f58f` |
+| `MONKEY.RSC`  | `1f4cd6138edd51f6a53f088ee43038a800698c2f44cc5c5b4fe2a198e0b2f58f` |
 
 Put them in `orig/` at the repository root (that directory is git-ignored).
 
 ## Layout
 
-| path | what |
-|---|---|
-| `docs/PROGRAM.md` | how the game works: start-up, the game cycle, levels and lives, one frame, keys, content, known defects |
-| `src/pascal/EMONKEY.PAS` | the main program: shared types, typed constants and variables at their original addresses, a `forward` declaration for every routine, and the statement part |
-| `src/pascal/M1.INC` … `M5.INC` | the main program's routines, in their original address order |
-| `src/pascal/RSC.PAS` | unit: the `MONKEY.RSC` resource loader |
-| `src/pascal/SOUND.PAS` | unit: PC-speaker tunes driven from the timer interrupt (INT 1Ch) |
-| `src/pascal/KBD.PAS` | unit: the keyboard interrupt handler (INT 9) |
-| `src/pascal/EGA.PAS` | unit: EGA mode 0Dh graphics (register access, page flipping, planar and masked blits, filled rectangles; also a PC-speaker sweep) |
-| `scripts/pasbuild`, `scripts/tpcmp` | build a program of `src/pascal`; compare a build with the original (see Building) |
-| `scripts/rsc-dump` | decodes `MONKEY.RSC` into PNG images and a JSON inventory |
-| `symbols/` | the original executable's symbol table: every routine and named data object, by address (see `symbols/README.md`) |
+| path                                | what                                                                                                                                                         |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `docs/PROGRAM.md`                   | how the game works: start-up, the game cycle, levels and lives, one frame, keys, content, known defects                                                      |
+| `src/pascal/EMONKEY.PAS`            | the main program: shared types, typed constants and variables at their original addresses, a `forward` declaration for every routine, and the statement part |
+| `src/pascal/M1.INC` … `M5.INC`      | the main program's routines, in their original address order                                                                                                 |
+| `src/pascal/RSC.PAS`                | unit: the `MONKEY.RSC` resource loader                                                                                                                       |
+| `src/pascal/SOUND.PAS`              | unit: PC-speaker tunes driven from the timer interrupt (INT 1Ch)                                                                                             |
+| `src/pascal/KBD.PAS`                | unit: the keyboard interrupt handler (INT 9)                                                                                                                 |
+| `src/pascal/EGA.PAS`                | unit: EGA mode 0Dh graphics (register access, page flipping, planar and masked blits, filled rectangles; also a PC-speaker sweep)                            |
+| `scripts/pasbuild`, `scripts/tpcmp` | build a program of `src/pascal`; compare a build with the original (see Building)                                                                            |
+| `scripts/rsc-dump`                  | decodes `MONKEY.RSC` into PNG images and a JSON inventory                                                                                                    |
+| `symbols/`                          | the original executable's symbol table: every routine and named data object, by address (see `symbols/README.md`)                                            |
 
 Each routine carries an annotation naming the original routine it reproduces, by segment:offset in the
 original executable:
@@ -66,9 +70,9 @@ You need:
 - [uv](https://docs.astral.sh/uv/), which runs the Python tools and fetches their one dependency (capstone, for `tpcmp`);
 - Turbo Pascal 6.0, the 10-23-1990 release. Only two files are used. Put them in `toolchain/tp60-1990/`:
 
-  | file | sha256 |
-  |---|---|
-  | `TPC.EXE` | `2feaeb1bb125eccc44470755440098500fae8239fc74291da71b233f9445473d` |
+  | file        | sha256                                                             |
+  | ----------- | ------------------------------------------------------------------ |
+  | `TPC.EXE`   | `2feaeb1bb125eccc44470755440098500fae8239fc74291da71b233f9445473d` |
   | `TURBO.TPL` | `65079b04179d219cc7ef02ba6c4c344f43c8ab3e741b61eb1e992f4dc3156b33` |
 
 - DOSBox-X, as `toolchain/dosbox-x/dosbox-x`, or named by the `TPFIDB_DOSBOX` environment variable (tested with 2026.10.01). It only hosts the compiler, which it runs headless.

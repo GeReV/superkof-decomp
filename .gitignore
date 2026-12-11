@@ -23,6 +23,8 @@
 !/scripts/lib/
 !/scripts/tests/
 
+!/.github/
+
 # Tool-local state that can appear inside allowed directories.
 .claude/
 __pycache__/
