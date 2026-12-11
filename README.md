@@ -4,6 +4,9 @@ A source reconstruction of **Super Kof** (Hebrew for "Super Monkey"), a 1991 MS-
 BUG Multisystem Ltd. The game was written in Borland Turbo Pascal 6.0. The Pascal source in this repository
 compiles with Turbo Pascal 6.0 to an `EMONKEY.EXE` (the EGA build) that is **byte-identical** to the original.
 
+The game also shipped as `CMONKEY.EXE`, a CGA build (320×200, 4 colours) that shares `MONKEY.RSC`. It is not
+covered yet: only the EGA build is reconstructed.
+
 No game files are included. To use anything here you need your own copy of the game.
 
 | file | sha256 |
