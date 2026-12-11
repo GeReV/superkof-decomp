@@ -24,6 +24,7 @@ Put them in `orig/` at the repository root (that directory is git-ignored).
 | `src/pascal/KBD.PAS` | unit: the keyboard interrupt handler (INT 9) |
 | `src/pascal/EGA.PAS` | unit: EGA mode 0Dh graphics (register access, page flipping, planar and masked blits, filled rectangles; also a PC-speaker sweep) |
 | `scripts/rsc-dump` | decodes `MONKEY.RSC` into PNG images and a JSON inventory |
+| `symbols/` | the original executable's symbol table: every routine and named data object, by address (see `symbols/README.md`) |
 
 Each routine carries an annotation naming the original routine it reproduces, by segment:offset in the
 original executable:
@@ -53,3 +54,9 @@ with an error rather than rendering garbage.
 
 Building needs Turbo Pascal 6.0 and DOSBox-X, which are not distributed here. The build and comparison tools
 will be added in a later commit.
+
+## License
+
+The contents of this repository are released under the MIT License (see `LICENSE`). Super Kof itself,
+its executables and its resource files belong to their copyright holders and are not part of this
+repository.
