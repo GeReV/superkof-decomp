@@ -1,4 +1,5 @@
-{ M1: EMONKEY 1000:0000..1518. Included by MONKEY.INC, shared by EMONKEY.PAS and CMONKEY.PAS ($DEFINE CGA). }
+{ M1: EMONKEY 1000:0000..1518, CMONKEY 1000:0000..108b. Included by MONKEY.INC, shared by EMONKEY.PAS and
+  CMONKEY.PAS ($DEFINE CGA). }
 
 type
 {$IFDEF CGA}
@@ -277,7 +278,7 @@ begin
 end;
 
 {$IFDEF CGA}
-{ FUNCTION: CMONKEY 1000:0809 snd_SpeakerSweep }
+{ FUNCTION: CMONKEY 1000:0809 evt_SpeakerSweep }
 procedure SpeakerSweep(Start, Stop: Word; Step: Integer);
 { The EGA build has this in unit Ega (ega_SpeakerSweep, far, stack-checked); the CGA build's copy is
   the main program's, near and unchecked, with the same body. The callers write it unqualified. }

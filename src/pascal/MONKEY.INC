@@ -321,9 +321,9 @@ var
   { GLOBAL: CMONKEY 19cb:d374 lvl_MapWidth }
   lvl_MapWidth: Integer;
   { GLOBAL: EMONKEY 1a0e:d59e tile_BlitColumn }
-  tile_BlitColumn: Word;
+  tile_BlitColumn: Word;  { CGA: declared but never referenced (unit Cga has its own); keeps the layout }
   { GLOBAL: EMONKEY 1a0e:d5a0 tile_BlitY }
-  tile_BlitY: Word;
+  tile_BlitY: Word;       { CGA: as tile_BlitColumn }
   { GLOBAL: EMONKEY 1a0e:d5a2 Unused_d5a2 }
   Unused_d5a2: Word;  { never referenced }
   { GLOBAL: EMONKEY 1a0e:d5a4 Unused_d5a4 }
@@ -437,6 +437,9 @@ var
   p1_CompanionPhase: Byte;  { 0/1: the companion's animation frame, flipped per draw (EGA: the draw page) }
 {$ENDIF}
 
+{ Each forward is labelled with its EMONKEY entry, as "1000:xxxx"; a routine only the CGA build has is labelled
+  with its CMONKEY entry, as "C 1000:xxxx". }
+
 { --- M1 --- }
 { 1000:0000 } procedure spr_DrawClipped(var Desc: TImgDesc; var Pos: TPos); far; forward;
 { 1000:0118 } procedure obj_MoveXCollide(var Obj: TObject); far; forward;
@@ -504,7 +507,7 @@ var
 { --- M5 --- }
 {$IFDEF CGA}
 { C 1000:5813 } procedure tile_ConvertFrame(var Frame: TTileFrame); forward;
-{ 1000:5af8 } procedure tile_UploadToVram(var Tile: Byte); forward;
+{ C 1000:58a9 } procedure tile_ConvertTile(var Tile: Byte); forward;
 {$ELSE}
 { 1000:5af8 } procedure tile_UploadToVram; forward;
 {$ENDIF}

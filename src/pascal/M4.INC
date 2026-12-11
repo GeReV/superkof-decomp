@@ -1,4 +1,5 @@
-{ M4: EMONKEY 1000:369a..5af7. Included by MONKEY.INC, shared by EMONKEY.PAS and CMONKEY.PAS ($DEFINE CGA). }
+{ M4: EMONKEY 1000:369a..5af7, CMONKEY 1000:33fd..5812. Included by MONKEY.INC, shared by EMONKEY.PAS and
+  CMONKEY.PAS ($DEFINE CGA). }
 
 { FUNCTION: EMONKEY 1000:369a game_PlayRoom }
 { FUNCTION: CMONKEY 1000:33fd game_PlayRoom }
@@ -1209,6 +1210,9 @@ begin
 
     if game_HelpRequest <> 0 then
     begin
+      scr_ShowHelp;
+      game_HelpRequest := 0;
+    end;
 {$ELSE}
     if game_ScrollInNext <> 0 then
     begin
@@ -1232,10 +1236,10 @@ begin
 
     if (game_HelpRequest <> 0) and (Ega.DrawPage = 0) then
     begin
-{$ENDIF}
       scr_ShowHelp;
       game_HelpRequest := 0;
     end;
+{$ENDIF}
 
     if game_ScoreChanged <> 0 then
     begin

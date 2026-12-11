@@ -38,7 +38,7 @@ Put them in `orig/` at the repository root (that directory is git-ignored).
 | `scripts/pasbuild`, `scripts/tpcmp` | build a program of `src/pascal`; compare a build with the original (see Building)                                                                            |
 | `scripts/rsc-dump`                  | decodes `MONKEY.RSC` into PNG images and a JSON inventory                                                                                                    |
 | `scripts/rtl-rawcheck`              | byte-walks the runtime segments of a build against the original (see `docs/RUNTIME.md`)
-| `scripts/ghidra/ImportSymbols.java` | a Ghidra script that applies `symbols/` to an import of `EMONKEY.EXE` (see Ghidra)
+| `scripts/ghidra/ImportSymbols.java` | a Ghidra script that applies `symbols/EMONKEY/` or `symbols/CMONKEY/` to an import of that EXE (see Ghidra)
 | `symbols/`                          | the original executables' symbol tables (`symbols/EMONKEY/`, `symbols/CMONKEY/`): every routine and named data object, by address (see `symbols/README.md`) |
 
 Each routine carries an annotation naming the original routine it reproduces, by segment:offset in the
@@ -123,7 +123,7 @@ make test       # or: scripts/tests/tpcmp/run-tests [pytest args]
 ```
 
 The suite builds the fixtures, the harnesses and the whole game, so it needs the toolchain and `orig/`.
-One test asserts that the build is byte-identical to `orig/EMONKEY.EXE`.
+Two tests assert that the builds are byte-identical to `orig/EMONKEY.EXE` and `orig/CMONKEY.EXE`.
 
 `scripts/lib/tpbuild/` comes from the author's tp-fidb project and is published here under this
 repository's license.
@@ -135,7 +135,7 @@ of `EMONKEY.EXE`. Import the file with the default options (it then loads at seg
 addresses assume), copy the script into a Ghidra script directory such as `~/ghidra_scripts`, run
 `ImportSymbols` from the Script Manager and pick the `symbols/EMONKEY/` directory. Routines the analysis missed are
 created; a runtime name such as `System.SCopy` goes into a `System` namespace. Run it before or after
-auto-analysis. Headless:
+auto-analysis. For the CGA build, use `CMONKEY.EXE` and `symbols/CMONKEY/` the same way. Headless:
 
 ```sh
 analyzeHeadless PROJECT_DIR PROJECT -import orig/EMONKEY.EXE \

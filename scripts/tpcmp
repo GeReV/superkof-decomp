@@ -17,6 +17,7 @@
 #   scripts/tpcmp build/pascal/EMONKEY/EMONKEY.EXE --gate           # + raw whole-file comparison
 #   scripts/tpcmp build/pascal/CMONKEY/CMONKEY.EXE --module CMONKEY # the CGA build: orig/CMONKEY.EXE,
 #                                                                   # symbols/CMONKEY/, CMONKEY annotations
+#                                                                   # (CMONKEY.EXE alone picks it by name)
 #   scripts/tpcmp NEW.EXE --orig-exe OLD.EXE --orig-src DIR --src DIR   # rebuild vs rebuild (tests)
 #   scripts/tpcmp NEW.EXE --csv report.csv
 #   scripts/tpcmp build/pascal/RTL0/RTL0.EXE --no-routines --segment DOS --segment CRT --segment SYSTEM
@@ -47,6 +48,7 @@ from tpcmp import compare, sides, tpmap  # noqa: E402
 from tpcmp.mz import MzError  # noqa: E402
 
 SYMBOLS = REPO / "symbols"
+MODULES = ("EMONKEY", "CMONKEY")   # the originals: orig/<M>.EXE, symbols/<M>/
 
 
 class _Parser(argparse.ArgumentParser):
@@ -73,8 +75,9 @@ def main(argv):
                     help="also compare a whole segment as one unit (e.g. SYSTEM; repeatable)")
     ap.add_argument("--csv", type=Path, help="write the per-routine report here")
     ap.add_argument("--gate", action="store_true", help="also compare the two files raw")
-    ap.add_argument("--module", choices=("EMONKEY", "CMONKEY"), default="EMONKEY",
-                    help="which original: orig/<MODULE>.EXE, symbols/<MODULE>/, { FUNCTION: <MODULE> ... }")
+    ap.add_argument("--module", choices=MODULES, default=None,
+                    help="which original: orig/<MODULE>.EXE, symbols/<MODULE>/, { FUNCTION: <MODULE> ... }; "
+                         "default: the EXE's own name if it is one of these (CMONKEY.EXE -> CMONKEY), else EMONKEY")
     ap.add_argument("--orig", type=Path, help="default orig/<MODULE>.EXE")
     ap.add_argument("--funcs", type=Path, help="default symbols/<MODULE>/functions.csv")
     ap.add_argument("--data", type=Path, help="default symbols/<MODULE>/data.csv")
@@ -83,7 +86,7 @@ def main(argv):
     ap.add_argument("--orig-map", type=Path)
     ap.add_argument("--orig-src", type=Path, action="append", default=[])
     args = ap.parse_args(argv)
-    m = args.module
+    m = args.module or (args.exe.stem.upper() if args.exe.stem.upper() in MODULES else "EMONKEY")
     args.orig = args.orig or REPO / f"orig/{m}.EXE"
     args.funcs = args.funcs or SYMBOLS / m / "functions.csv"
     args.data = args.data or SYMBOLS / m / "data.csv"

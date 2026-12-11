@@ -1,15 +1,15 @@
-// Apply the symbol table in symbols/EMONKEY/ to a fresh Ghidra import of EMONKEY.EXE.
+// Apply a symbol table, symbols/EMONKEY/ or symbols/CMONKEY/, to a fresh Ghidra import of that EXE.
 //
-// Reads functions.csv (entry,name) and data.csv (address,length,label) from symbols/EMONKEY/. Every
+// Reads functions.csv (entry,name) and data.csv (address,length,label) from the chosen directory. Every
 // function entry is disassembled and made a function if it is not one yet, then named; every data
 // address gets its label. A name "Unit.Name" (the Turbo Pascal runtime's, e.g. System.SCopy) goes in
 // a namespace "Unit". Names are applied as SourceType.IMPORTED and replace whatever name is there.
 //
-// The addresses assume Ghidra's default MZ load at segment 1000 (DGROUP is then 1a0e), which is what
+// The addresses assume Ghidra's default MZ load at segment 1000 (DGROUP is then 1a0e, or 19cb in CMONKEY), which is what
 // a plain import with default options gives.
 //
-// Usage: copy this file into a Ghidra script directory (e.g. ~/ghidra_scripts), open EMONKEY.EXE,
-// run ImportSymbols and pick the repository's symbols/EMONKEY/ directory. Run auto-analysis first or after;
+// Usage: copy this file into a Ghidra script directory (e.g. ~/ghidra_scripts), open EMONKEY.EXE (or CMONKEY.EXE),
+// run ImportSymbols and pick the repository's symbols/EMONKEY/ (or symbols/CMONKEY/) directory. Run auto-analysis first or after;
 // either order works. Headless:
 //   analyzeHeadless PROJDIR PROJ -import EMONKEY.EXE -scriptPath DIR -postScript ImportSymbols.java SYMBOLS_DIR
 //
@@ -43,7 +43,7 @@ public class ImportSymbols extends GhidraScript {
             dir = new File(args[0]);
         }
         else {
-            dir = askDirectory("The repository's symbols/EMONKEY/ directory", "Use");
+            dir = askDirectory("The repository's symbols/EMONKEY/ or symbols/CMONKEY/ directory", "Use");
         }
 
         List<Row> functions = read(new File(dir, "functions.csv"), "entry,name");

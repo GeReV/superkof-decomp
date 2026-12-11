@@ -1,4 +1,5 @@
-{ M5: EMONKEY 1000:5af8..73d2. Included by MONKEY.INC, shared by EMONKEY.PAS and CMONKEY.PAS ($DEFINE CGA). }
+{ M5: EMONKEY 1000:5af8..73d2, CMONKEY 1000:5813..73d0. Included by MONKEY.INC, shared by EMONKEY.PAS and
+  CMONKEY.PAS ($DEFINE CGA). }
 
 {$IFDEF CGA}
 { FUNCTION: CMONKEY 1000:5813 tile_ConvertFrame }
@@ -23,9 +24,11 @@ begin
   end;
 end;
 
-{ FUNCTION: CMONKEY 1000:58a9 tile_UploadToVram }
-procedure tile_UploadToVram(var Tile: Byte);
-{ CGA: there is no tile memory to upload to; each frame of the tile is converted to CGA pixels instead. }
+{ FUNCTION: CMONKEY 1000:58a9 tile_ConvertTile }
+procedure tile_ConvertTile(var Tile: Byte);
+{ The CGA build's counterpart of tile_UploadToVram (same place in the source): there is no tile memory to upload
+  to, so each frame of the tile is converted to CGA pixels instead. Tile is a var parameter in the original too:
+  tile_LoadSet passes its loop variable by address (lea di,[bp-1]). }
 var
   FrameIdx: Byte;
 begin
@@ -98,7 +101,7 @@ begin
       vid_ColourMap := vid_ColourMaps[0];
 
     for I := 0 to tile_LastIndex do
-      tile_UploadToVram(I);
+      tile_ConvertTile(I);
 {$ELSE}
     end;
 

@@ -5,7 +5,7 @@ entry,name
 1000:053d,obj_ProbeGround
 1000:060d,spr_MakeRecolouredCopy
 1000:07db,game_QuitToDos
-1000:0809,snd_SpeakerSweep
+1000:0809,evt_SpeakerSweep
 1000:0860,hud_DrawScore
 1000:0914,hud_RefillEnergyBar
 1000:0958,hud_DrainEnergyBar
@@ -63,7 +63,7 @@ entry,name
 1000:33cf,p1_ResetFollowerTrail
 1000:33fd,game_PlayRoom
 1000:5813,tile_ConvertFrame
-1000:58a9,tile_UploadToVram
+1000:58a9,tile_ConvertTile
 1000:590a,tile_LoadSet
 1000:5ad5,lvl_PlaceItemIfPresent
 1000:5b24,lvl_SetupLevel

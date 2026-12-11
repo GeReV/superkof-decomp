@@ -359,8 +359,8 @@ def test_cmonkey_entry_maps_annotations(tmp_path):
     names = {ln.split(",")[0]: ln.split(",")[1].strip()
              for ln in (REPO / "symbols/CMONKEY/functions.csv").read_text().splitlines()[1:] if ln.startswith("1000:")}
     assert set(main) == set(names), set(main) ^ set(names)
-    for n in ("snd_SpeakerSweep", "vid_PackCgaPixels", "vid_ConvertPicture", "tile_ConvertFrame",
-              "spr_ConvertImage", "spr_MaskColours", "hud_ConvertDigitFont"):
+    for n in ("evt_SpeakerSweep", "vid_PackCgaPixels", "vid_ConvertPicture", "tile_ConvertFrame",
+              "spr_ConvertImage", "spr_MaskColours", "hud_ConvertDigitFont", "tile_ConvertTile"):
         assert n in main.values(), n
     assert f"-- {len(names)}/{len(names)} equal, {len(names)} exact" in r.stdout, r.stdout
 
@@ -415,3 +415,35 @@ def test_cmonkey_globals_match_symbols():
             for ln in (REPO / "symbols/CMONKEY/data.csv").read_text().splitlines()[1:]}
     assert {a: n for a, n in ann.items() if rows.get(a) != n} == {}
     assert ann.get("19cb:d390") == "game_UnusedFlag" and ann.get("19cb:d396") == "evt_Queue", ann
+
+
+def test_cmonkey_only_annotation_invisible_to_emonkey(tmp_path):
+    """A CMONKEY annotation on code the EGA build does not have (here: an annotation alone, before kbd_KeyPressed)
+    leaves an EMONKEY run exactly as it was: same exit code, same rows."""
+    def cga_only(t):
+        k = "{ FUNCTION: EMONKEY 17b1:00aa"
+        assert t.count(k) == 1
+        return t.replace(k, "{ FUNCTION: CMONKEY 17c6:0300 kbd_CgaOnly }\n" + k)
+
+    base = tmp_path / "base"
+    base.mkdir()
+    d0, exe0 = _kbd_variant(base, lambda t: t)
+    rc0, out0 = _kbd_cmp(d0, exe0)
+    var = tmp_path / "var"
+    var.mkdir()
+    d1, exe1 = _kbd_variant(var, cga_only)
+    rc1, out1 = _kbd_cmp(d1, exe1)
+    assert rc0 == 0 and rc1 == rc0, out1
+    assert rows(out1) == rows(out0) and "kbd_CgaOnly" not in out1, out1
+
+
+def test_module_from_exe_name(tmp_path):
+    """Without --module, a build named like an original (CMONKEY.EXE) is compared with that original; any other name
+    still defaults to EMONKEY."""
+    o = tmp_path / "CMONKEY"
+    r = subprocess.run([str(PASBUILD), str(REPO / "src/pascal/CMONKEY.PAS"), "--out", str(o)],
+                       capture_output=True, text=True, timeout=300)
+    assert r.returncode == 0, r.stderr
+    r = subprocess.run([str(TPCMP), str(o / "CMONKEY.EXE"), "--only", "CGA"], capture_output=True, text=True,
+                       timeout=300)
+    assert r.returncode == 0 and "original: orig/CMONKEY.EXE, symbols/CMONKEY/" in r.stdout, r.stdout + r.stderr
