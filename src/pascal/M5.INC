@@ -575,7 +575,8 @@ end;
 { FUNCTION: CMONKEY 1000:6ffe spr_ConvertImage }
 procedure spr_ConvertImage(var Desc: TImgDesc);
 { A sprite frame (one mask plane, then four colour planes, WidthBytes * Rows bytes each) replaced by its CGA
-  form in a new heap block: the mask with each bit doubled and inverted (1 = draw), then the colour
+  form in a new heap block: the mask with each bit doubled and inverted (EGA mask: 1 = draw; the CGA mask is ANDed with
+  the screen, so after inversion 1 = keep the background), then the colour
   pixels; the dither phase flips on every row. }
 var
   NewData: Pointer;

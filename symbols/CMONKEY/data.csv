@@ -92,10 +92,12 @@ address,length,label
 19cb:d38d,1,game_Lives
 19cb:d38e,1,game_EntryFrame
 19cb:d38f,1,lvl_SpawnRate
+19cb:d390,1,game_UnusedFlag
 19cb:d391,1,p1_TrailSlot
 19cb:d392,1,game_LoopIndex
 19cb:d393,1,game_LoopIndex2
 19cb:d394,1,game_Level
+19cb:d396,4,evt_Queue
 19cb:d39a,1,game_HelpRequest
 19cb:d39b,1,game_ScoreChanged
 19cb:d39c,1,game_ScrollInNext

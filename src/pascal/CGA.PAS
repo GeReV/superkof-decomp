@@ -14,7 +14,7 @@ interface
 
 var
   { GLOBAL: CMONKEY 19cb:d532 cga_BlitColumn }
-  BlitColumn: Word;                             { tile column (2 words = 16 pixels each) }
+  BlitColumn: Word;                             { column in words (8 pixels); a tile is 2 wide }
   { GLOBAL: CMONKEY 19cb:d534 cga_BlitY }
   BlitY: Word;
   { GLOBAL: CMONKEY 19cb:d536 cga_BlitSrcOfs }

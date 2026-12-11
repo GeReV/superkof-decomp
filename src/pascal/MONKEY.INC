@@ -383,6 +383,7 @@ var
   { GLOBAL: CMONKEY 19cb:d38f lvl_SpawnRate }
   lvl_SpawnRate: Byte;
   { GLOBAL: EMONKEY 1a0e:d5bc game_UnusedFlag }
+  { GLOBAL: CMONKEY 19cb:d390 game_UnusedFlag }
   game_UnusedFlag: Byte;
   { GLOBAL: EMONKEY 1a0e:d5bd p1_TrailSlot }
   { GLOBAL: CMONKEY 19cb:d391 p1_TrailSlot }
@@ -398,6 +399,7 @@ var
   { GLOBAL: CMONKEY 19cb:d394 game_Level }
   game_Level: Byte;
   { GLOBAL: EMONKEY 1a0e:d5c0 evt_Queue }
+  { GLOBAL: CMONKEY 19cb:d396 evt_Queue }
   evt_Queue: array[1..4] of Byte;
   { GLOBAL: EMONKEY 1a0e:d5c4 game_HelpRequest }
   { GLOBAL: CMONKEY 19cb:d39a game_HelpRequest }

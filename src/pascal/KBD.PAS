@@ -29,8 +29,8 @@ const
     21, 44, 26, 43, 27, 7, 12, 41, 30, 48, 46, 32, 18, 33, 34, 35,
     23, 36, 37, 38, 50, 49, 24, 25, 16, 19, 31, 20, 22, 47, 17, 45,
     21, 44, 26, 43, 27, 41);
-  { GLOBAL: EMONKEY 1a0e:04d4 hs_ScanToAscii }
-  { GLOBAL: CMONKEY 19cb:0554 hs_ScanToAscii }
+  { GLOBAL: EMONKEY 1a0e:04d4 kbd_ScanToAscii }
+  { GLOBAL: CMONKEY 19cb:0554 kbd_ScanToAscii }
   ScanToAscii: array[1..84] of Char = (
     #27, '1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-',
     '=', #8, #9, 'q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o',

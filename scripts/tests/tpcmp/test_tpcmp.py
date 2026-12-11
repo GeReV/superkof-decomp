@@ -167,7 +167,7 @@ def test_unlinked_section_not_compared(tmp_path):
     assert rc == 0, out
     assert "DATA MISMATCH" not in out, out
     line = next(x for x in out.splitlines() if x.startswith("data not linked"))
-    assert "hs_ScanToAscii" in line and "kbd_CharToScan" in line, out
+    assert "kbd_ScanToAscii" in line and "kbd_CharToScan" in line, out
 
 
 def test_unmatched_bounds_previous_routine(tmp_path):
@@ -285,7 +285,7 @@ def test_annotations_keyed_by_module(tmp_path):
 
 def test_census_side_reads_cmonkey():
     """symbols/CMONKEY/ loads against orig/CMONKEY.EXE: every routine, KBD at the EMONKEY offsets in 17c6, and
-    kbd_ScanToAscii's typed constant 0x80 higher (the CGA build's extra tunes sit at 043e, before KBD's)."""
+    kbd_ScanToAscii's typed constant 0x80 higher (the CGA build's extra colour maps sit at 043e, before KBD's)."""
     import sys
     sys.path.insert(0, str(REPO / "scripts/lib"))
     from tpcmp import sides
@@ -402,3 +402,16 @@ def test_rtl_rawcheck_cmonkey(tmp_path):
     r = subprocess.run([str(check), "--module", "CMONKEY", str(o / "RTL0C.EXE")],
                        capture_output=True, text=True, timeout=120)
     assert r.returncode == 1 and "UNEXPLAINED CRT+0100" in r.stdout, r.stdout
+
+
+def test_cmonkey_globals_match_symbols():
+    """Every `GLOBAL: CMONKEY` annotation names a data.csv row with the same label, and the main-program objects the
+    CGA code references are annotated (game_UnusedFlag d390 is written, evt_Queue d396 is read as d395 + index)."""
+    ann = {}
+    for f in list((REPO / "src/pascal").glob("*.PAS")) + list((REPO / "src/pascal").glob("*.INC")):
+        for m in re.finditer(r"\{ GLOBAL: CMONKEY ([0-9a-f]{4}:[0-9a-f]{4}) (\w+) \}", f.read_text(errors="replace")):
+            ann[m.group(1)] = m.group(2)
+    rows = {ln.split(",")[0]: ln.split(",")[2].strip()
+            for ln in (REPO / "symbols/CMONKEY/data.csv").read_text().splitlines()[1:]}
+    assert {a: n for a, n in ann.items() if rows.get(a) != n} == {}
+    assert ann.get("19cb:d390") == "game_UnusedFlag" and ann.get("19cb:d396") == "evt_Queue", ann
