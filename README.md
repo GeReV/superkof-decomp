@@ -33,6 +33,7 @@ Put them in `orig/` at the repository root (that directory is git-ignored).
 | `src/pascal/EGA.PAS`                | unit: EGA mode 0Dh graphics (register access, page flipping, planar and masked blits, filled rectangles; also a PC-speaker sweep)                            |
 | `scripts/pasbuild`, `scripts/tpcmp` | build a program of `src/pascal`; compare a build with the original (see Building)                                                                            |
 | `scripts/rsc-dump`                  | decodes `MONKEY.RSC` into PNG images and a JSON inventory                                                                                                    |
+| `scripts/ghidra/ImportSymbols.java` | a Ghidra script that applies `symbols/` to an import of `EMONKEY.EXE` (see Ghidra)
 | `symbols/`                          | the original executable's symbol table: every routine and named data object, by address (see `symbols/README.md`)                                            |
 
 Each routine carries an annotation naming the original routine it reproduces, by segment:offset in the
@@ -118,6 +119,23 @@ One test asserts that the build is byte-identical to `orig/EMONKEY.EXE`.
 
 `scripts/lib/tpbuild/` comes from the author's tp-fidb project and is published here under this
 repository's license.
+
+## Ghidra
+
+`scripts/ghidra/ImportSymbols.java` names every routine and data object of `symbols/` in a Ghidra import
+of `EMONKEY.EXE`. Import the file with the default options (it then loads at segment `1000`, the base the
+addresses assume), copy the script into a Ghidra script directory such as `~/ghidra_scripts`, run
+`ImportSymbols` from the Script Manager and pick the `symbols/` directory. Routines the analysis missed are
+created; a runtime name such as `System.SCopy` goes into a `System` namespace. Run it before or after
+auto-analysis. Headless:
+
+```sh
+analyzeHeadless PROJECT_DIR PROJECT -import orig/EMONKEY.EXE \
+    -scriptPath scripts/ghidra -postScript ImportSymbols.java symbols
+```
+
+The script checks every address first and changes nothing if one lies outside the program, which is what
+a different load base gives. Tested with Ghidra 12.3 (a local build).
 
 ## License
 
