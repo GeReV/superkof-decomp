@@ -93,18 +93,18 @@ begin
       g_objects[obj_Count].Aux := 1;
       obj_Spawn(78, 106, 1, 17, 0, 0);
       g_objects[obj_Count].Persistent := True;
-      g_objects[obj_Count].Aux := 3;
+      g_objects[obj_Count].Aux := DOOR_HIGH_SCORES;
       obj_Spawn(94, 106, 1, 17, 0, 0);
       g_objects[obj_Count].Persistent := True;
-      g_objects[obj_Count].Aux := 4;
+      g_objects[obj_Count].Aux := DOOR_QUIT;
     end;
     2: begin
       obj_Spawn(10, 106, 1, 17, 0, 0);
       g_objects[obj_Count].Persistent := True;
       g_objects[obj_Count].Aux := 5;
 
-      lvl_PlaceItemIfPresent(5, 20, 128, 2);
-      lvl_PlaceItemIfPresent(6, 57, 61, 8);
+      lvl_PlaceItemIfPresent(5, 20, 128, ITEM_FIREBALL);
+      lvl_PlaceItemIfPresent(6, 57, 61, ITEM_MONEY_BAG);
     end;
     3: begin
       lvl_AddParallaxLayer(40, 20, 4);
@@ -112,10 +112,10 @@ begin
       lvl_AddParallaxLayer(88, 20, 4);
       lvl_AddParallaxLayer(90, 10, 4);
 
-      lvl_PlaceItemIfPresent(7, 73, 29, 8);
-      lvl_PlaceItemIfPresent(8, 131, 100, 8);
-      lvl_PlaceItemIfPresent(9, 215, 60, 9);
-      lvl_PlaceItemIfPresent(10, 267, 100, 8);
+      lvl_PlaceItemIfPresent(7, 73, 29, ITEM_MONEY_BAG);
+      lvl_PlaceItemIfPresent(8, 131, 100, ITEM_MONEY_BAG);
+      lvl_PlaceItemIfPresent(9, 215, 60, ITEM_DIAMOND);
+      lvl_PlaceItemIfPresent(10, 267, 100, ITEM_MONEY_BAG);
     end;
     4: begin
       obj_Spawn(30, 80, 1, 6, 10, 0);
@@ -127,13 +127,13 @@ begin
       obj_Spawn(134, 96, 1, 6, 10, 0);
       g_objects[obj_Count].Persistent := True;
 
-      lvl_PlaceItemIfPresent(11, 21, 125, 5);
-      lvl_PlaceItemIfPresent(12, 47, 125, 8);
-      lvl_PlaceItemIfPresent(13, 109, 109, 8);
-      lvl_PlaceItemIfPresent(14, 123, 125, 1);
-      lvl_PlaceItemIfPresent(15, 181, 125, 9);
-      lvl_PlaceItemIfPresent(16, 255, 125, 4);
-      lvl_PlaceItemIfPresent(17, 297, 13, 9);
+      lvl_PlaceItemIfPresent(11, 21, 125, ITEM_SCROLL);
+      lvl_PlaceItemIfPresent(12, 47, 125, ITEM_MONEY_BAG);
+      lvl_PlaceItemIfPresent(13, 109, 109, ITEM_MONEY_BAG);
+      lvl_PlaceItemIfPresent(14, 123, 125, ITEM_RING);
+      lvl_PlaceItemIfPresent(15, 181, 125, ITEM_DIAMOND);
+      lvl_PlaceItemIfPresent(16, 255, 125, ITEM_POTION);
+      lvl_PlaceItemIfPresent(17, 297, 13, ITEM_DIAMOND);
     end;
     5: begin
       obj_Spawn(200, 80, 1, 13, 11, 0);
@@ -146,31 +146,31 @@ begin
       g_objects[obj_Count].Persistent := True;
       g_objects[obj_Count].BaseY := 144;
 
-      lvl_PlaceItemIfPresent(18, 49, 54, 9);
-      lvl_PlaceItemIfPresent(19, 87, 22, 8);
-      lvl_PlaceItemIfPresent(20, 167, 70, 9);
-      lvl_PlaceItemIfPresent(21, 202, 124, 10);
-      lvl_PlaceItemIfPresent(22, 141, 38, 8);
+      lvl_PlaceItemIfPresent(18, 49, 54, ITEM_DIAMOND);
+      lvl_PlaceItemIfPresent(19, 87, 22, ITEM_MONEY_BAG);
+      lvl_PlaceItemIfPresent(20, 167, 70, ITEM_DIAMOND);
+      lvl_PlaceItemIfPresent(21, 202, 124, ITEM_RUBY);
+      lvl_PlaceItemIfPresent(22, 141, 38, ITEM_MONEY_BAG);
     end;
     6: begin
       obj_Spawn(115, 80, 1, 13, 11, 0);
       g_objects[obj_Count].Persistent := True;
       g_objects[obj_Count].BaseY := 144;
 
-      lvl_PlaceItemIfPresent(23, 25, 40, 9);
-      lvl_PlaceItemIfPresent(24, 55, 38, 8);
-      lvl_PlaceItemIfPresent(25, 171, 12, 5);
-      lvl_PlaceItemIfPresent(26, 211, 12, 4);
-      lvl_PlaceItemIfPresent(27, 285, 60, 10);
-      lvl_PlaceItemIfPresent(28, 305, 30, 9);
+      lvl_PlaceItemIfPresent(23, 25, 40, ITEM_DIAMOND);
+      lvl_PlaceItemIfPresent(24, 55, 38, ITEM_MONEY_BAG);
+      lvl_PlaceItemIfPresent(25, 171, 12, ITEM_SCROLL);
+      lvl_PlaceItemIfPresent(26, 211, 12, ITEM_POTION);
+      lvl_PlaceItemIfPresent(27, 285, 60, ITEM_RUBY);
+      lvl_PlaceItemIfPresent(28, 305, 30, ITEM_DIAMOND);
     end;
     7: begin
-      lvl_PlaceItemIfPresent(29, 27, 77, 8);
-      lvl_PlaceItemIfPresent(30, 71, 125, 10);
-      lvl_PlaceItemIfPresent(31, 127, 77, 1);
-      lvl_PlaceItemIfPresent(32, 179, 125, 9);
-      lvl_PlaceItemIfPresent(33, 255, 61, 5);
-      lvl_PlaceItemIfPresent(34, 300, 13, 9);
+      lvl_PlaceItemIfPresent(29, 27, 77, ITEM_MONEY_BAG);
+      lvl_PlaceItemIfPresent(30, 71, 125, ITEM_RUBY);
+      lvl_PlaceItemIfPresent(31, 127, 77, ITEM_RING);
+      lvl_PlaceItemIfPresent(32, 179, 125, ITEM_DIAMOND);
+      lvl_PlaceItemIfPresent(33, 255, 61, ITEM_SCROLL);
+      lvl_PlaceItemIfPresent(34, 300, 13, ITEM_DIAMOND);
     end;
     8: begin
       if lvl_PresentFlags[1] then begin
@@ -189,31 +189,31 @@ begin
         map_PatchLevel8AfterBoss;
     end;
     9: begin
-      lvl_PlaceItemIfPresent(35, 27, 101, 10);
-      lvl_PlaceItemIfPresent(36, 61, 61, 8);
-      lvl_PlaceItemIfPresent(37, 85, 125, 8);
-      lvl_PlaceItemIfPresent(38, 147, 77, 9);
-      lvl_PlaceItemIfPresent(39, 223, 45, 10);
+      lvl_PlaceItemIfPresent(35, 27, 101, ITEM_RUBY);
+      lvl_PlaceItemIfPresent(36, 61, 61, ITEM_MONEY_BAG);
+      lvl_PlaceItemIfPresent(37, 85, 125, ITEM_MONEY_BAG);
+      lvl_PlaceItemIfPresent(38, 147, 77, ITEM_DIAMOND);
+      lvl_PlaceItemIfPresent(39, 223, 45, ITEM_RUBY);
     end;
     10: begin
       obj_Spawn(85, 80, 1, 15, 17, 0);
       g_objects[obj_Count].Persistent := True;
 
-      lvl_PlaceItemIfPresent(40, 21, 29, 9);
-      lvl_PlaceItemIfPresent(41, 103, 45, 8);
-      lvl_PlaceItemIfPresent(42, 111, 45, 5);
-      lvl_PlaceItemIfPresent(43, 131, 45, 4);
-      lvl_PlaceItemIfPresent(44, 147, 45, 10);
-      lvl_PlaceItemIfPresent(45, 189, 125, 8);
-      lvl_PlaceItemIfPresent(46, 187, 125, 8);
+      lvl_PlaceItemIfPresent(40, 21, 29, ITEM_DIAMOND);
+      lvl_PlaceItemIfPresent(41, 103, 45, ITEM_MONEY_BAG);
+      lvl_PlaceItemIfPresent(42, 111, 45, ITEM_SCROLL);
+      lvl_PlaceItemIfPresent(43, 131, 45, ITEM_POTION);
+      lvl_PlaceItemIfPresent(44, 147, 45, ITEM_RUBY);
+      lvl_PlaceItemIfPresent(45, 189, 125, ITEM_MONEY_BAG);
+      lvl_PlaceItemIfPresent(46, 187, 125, ITEM_MONEY_BAG);
     end;
     11: begin
-      lvl_PlaceItemIfPresent(47, 33, 93, 8);
-      lvl_PlaceItemIfPresent(48, 19, 29, 10);
-      lvl_PlaceItemIfPresent(49, 75, 13, 9);
-      lvl_PlaceItemIfPresent(50, 105, 125, 10);
-      lvl_PlaceItemIfPresent(51, 219, 45, 8);
-      lvl_PlaceItemIfPresent(52, 263, 93, 9);
+      lvl_PlaceItemIfPresent(47, 33, 93, ITEM_MONEY_BAG);
+      lvl_PlaceItemIfPresent(48, 19, 29, ITEM_RUBY);
+      lvl_PlaceItemIfPresent(49, 75, 13, ITEM_DIAMOND);
+      lvl_PlaceItemIfPresent(50, 105, 125, ITEM_RUBY);
+      lvl_PlaceItemIfPresent(51, 219, 45, ITEM_MONEY_BAG);
+      lvl_PlaceItemIfPresent(52, 263, 93, ITEM_DIAMOND);
 
       obj_Spawn(75, 16, 1, 21, 20, 3);
       g_objects[obj_Count].Persistent := True;
@@ -243,11 +243,11 @@ begin
       g_objects[obj_Count].Persistent := True;
       g_objects[obj_Count].Aux := 11;
 
-      lvl_PlaceItemIfPresent(53, 100, 77, 4);
-      lvl_PlaceItemIfPresent(54, 178, 93, 10);
-      lvl_PlaceItemIfPresent(55, 308, 125, 9);
-      lvl_PlaceItemIfPresent(56, 386, 109, 6);
-      lvl_PlaceItemIfPresent(57, 11, 90, 1);
+      lvl_PlaceItemIfPresent(53, 100, 77, ITEM_POTION);
+      lvl_PlaceItemIfPresent(54, 178, 93, ITEM_RUBY);
+      lvl_PlaceItemIfPresent(55, 308, 125, ITEM_DIAMOND);
+      lvl_PlaceItemIfPresent(56, 386, 109, ITEM_KEY);
+      lvl_PlaceItemIfPresent(57, 11, 90, ITEM_RING);
     end;
     14: begin
       obj_Spawn(25, 106, 1, 40, 0, 0);
@@ -257,18 +257,18 @@ begin
       g_objects[obj_Count].Persistent := True;
       g_objects[obj_Count].Aux := 10;
 
-      lvl_PlaceItemIfPresent(58, 65, 45, 8);
-      lvl_PlaceItemIfPresent(59, 113, 128, 10);
-      lvl_PlaceItemIfPresent(60, 205, 77, 5);
-      lvl_PlaceItemIfPresent(61, 255, 77, 9);
-      lvl_PlaceItemIfPresent(62, 307, 125, 8);
-      lvl_PlaceItemIfPresent(63, 377, 29, 10);
+      lvl_PlaceItemIfPresent(58, 65, 45, ITEM_MONEY_BAG);
+      lvl_PlaceItemIfPresent(59, 113, 128, ITEM_RUBY);
+      lvl_PlaceItemIfPresent(60, 205, 77, ITEM_SCROLL);
+      lvl_PlaceItemIfPresent(61, 255, 77, ITEM_DIAMOND);
+      lvl_PlaceItemIfPresent(62, 307, 125, ITEM_MONEY_BAG);
+      lvl_PlaceItemIfPresent(63, 377, 29, ITEM_RUBY);
     end;
     15: begin
-      lvl_PlaceItemIfPresent(64, 41, 25, 10);
-      lvl_PlaceItemIfPresent(65, 125, 0, 3);
-      lvl_PlaceItemIfPresent(66, 208, 59, 9);
-      lvl_PlaceItemIfPresent(67, 256, 107, 8);
+      lvl_PlaceItemIfPresent(64, 41, 25, ITEM_RUBY);
+      lvl_PlaceItemIfPresent(65, 125, 0, ITEM_BOOTS);
+      lvl_PlaceItemIfPresent(66, 208, 59, ITEM_DIAMOND);
+      lvl_PlaceItemIfPresent(67, 256, 107, ITEM_MONEY_BAG);
     end;
     16: begin
       if lvl_PresentFlags[3] then begin
@@ -297,11 +297,11 @@ begin
       g_objects[obj_Count].Persistent := True;
       g_objects[obj_Count].Aux := 14;
 
-      lvl_PlaceItemIfPresent(68, 39, 107, 10);
-      lvl_PlaceItemIfPresent(69, 101, 107, 8);
-      lvl_PlaceItemIfPresent(70, 123, 43, 10);
-      lvl_PlaceItemIfPresent(71, 175, 110, 11);
-      lvl_PlaceItemIfPresent(72, 235, 27, 5);
+      lvl_PlaceItemIfPresent(68, 39, 107, ITEM_RUBY);
+      lvl_PlaceItemIfPresent(69, 101, 107, ITEM_MONEY_BAG);
+      lvl_PlaceItemIfPresent(70, 123, 43, ITEM_RUBY);
+      lvl_PlaceItemIfPresent(71, 175, 110, ITEM_CHEST);
+      lvl_PlaceItemIfPresent(72, 235, 27, ITEM_SCROLL);
     end;
     18: begin
       obj_Spawn(153, 122, 1, 17, 0, 0);
@@ -309,17 +309,17 @@ begin
       g_objects[obj_Count].Aux := 15;
       obj_Spawn(303, 122, 1, 17, 0, 0);
       g_objects[obj_Count].Persistent := True;
-      g_objects[obj_Count].Aux := 16;
+      g_objects[obj_Count].Aux := DOOR_NEEDS_KEY;
       obj_Spawn(303, 42, 1, 17, 0, 0);
       g_objects[obj_Count].Persistent := True;
-      g_objects[obj_Count].Aux := 18;
+      g_objects[obj_Count].Aux := DOOR_NEEDS_MONKEY;
 
-      lvl_PlaceItemIfPresent(73, 37, 75, 10);
-      lvl_PlaceItemIfPresent(74, 79, 59, 1);
-      lvl_PlaceItemIfPresent(75, 173, 27, 4);
-      lvl_PlaceItemIfPresent(76, 243, 126, 11);
-      lvl_PlaceItemIfPresent(77, 255, 126, 11);
-      lvl_PlaceItemIfPresent(78, 261, 126, 11);
+      lvl_PlaceItemIfPresent(73, 37, 75, ITEM_RUBY);
+      lvl_PlaceItemIfPresent(74, 79, 59, ITEM_RING);
+      lvl_PlaceItemIfPresent(75, 173, 27, ITEM_POTION);
+      lvl_PlaceItemIfPresent(76, 243, 126, ITEM_CHEST);
+      lvl_PlaceItemIfPresent(77, 255, 126, ITEM_CHEST);
+      lvl_PlaceItemIfPresent(78, 261, 126, ITEM_CHEST);
     end;
     19: begin
       obj_Spawn(9, 122, 1, 17, 0, 0);
@@ -329,12 +329,12 @@ begin
       g_objects[obj_Count].Persistent := True;
       g_objects[obj_Count].Aux := 17;
 
-      lvl_PlaceItemIfPresent(79, 7, 30, 3);
-      lvl_PlaceItemIfPresent(80, 17, 126, 11);
-      lvl_PlaceItemIfPresent(81, 61, 128, 7);
-      lvl_PlaceItemIfPresent(82, 85, 80, 10);
-      lvl_PlaceItemIfPresent(83, 107, 27, 9);
-      lvl_PlaceItemIfPresent(84, 113, 128, 8);
+      lvl_PlaceItemIfPresent(79, 7, 30, ITEM_BOOTS);
+      lvl_PlaceItemIfPresent(80, 17, 126, ITEM_CHEST);
+      lvl_PlaceItemIfPresent(81, 61, 128, ITEM_MONKEY);
+      lvl_PlaceItemIfPresent(82, 85, 80, ITEM_RUBY);
+      lvl_PlaceItemIfPresent(83, 107, 27, ITEM_DIAMOND);
+      lvl_PlaceItemIfPresent(84, 113, 128, ITEM_MONEY_BAG);
     end;
     20: begin
       if lvl_PresentFlags[4] then begin
@@ -466,11 +466,11 @@ begin
 
     game_LastKey := Kbd.ReadScan;
 
-    if (game_LastKey = $4B) and (Pos > 1) then
+    if (game_LastKey = SC_LEFT) and (Pos > 1) then
       Dec(Pos)
-    else if (game_LastKey = $4D) and (Pos < 6) then
+    else if (game_LastKey = SC_RIGHT) and (Pos < 6) then
       Inc(Pos)
-    else if game_LastKey = $1C then
+    else if game_LastKey = SC_ENTER then
       Pos := 7
     else begin
       Ch := hs_LatinToHebrew(UpCase(Kbd.ScanToAscii[game_LastKey]));

@@ -147,7 +147,7 @@ begin
                   Dec(obj_Count);
                 end;
 
-                evt_QueueSound(4);
+                evt_QueueSound(SND_DYING);
               end;
             KIND_PLAYER_DEAD:
               begin
@@ -191,12 +191,12 @@ begin
                 coll_AddMapBlocksAround(game_LoopIndex);
 
                 if Dy < 14 then
-                  if Kbd.KeyDown[72] and (Dy < 0) then
+                  if Kbd.KeyDown[SC_UP] and (Dy < 0) then
                     Inc(Dy)
                   else
                     Inc(Dy, 2);
 
-                Dx := Ord(Kbd.KeyDown[77]) - Ord(Kbd.KeyDown[75]);
+                Dx := Ord(Kbd.KeyDown[SC_RIGHT]) - Ord(Kbd.KeyDown[SC_LEFT]);
 
                 if Dx <> 0 then
                   obj_MoveXCollide(PObj(@X)^);
@@ -209,7 +209,7 @@ begin
                 if (GroundClass = 1) or (GroundClass = 4) then
                 begin
                   if (Frame = 4) or (Frame = 8) then
-                    evt_QueueSound(1);
+                    evt_QueueSound(SND_LAND);
 
                   if Dx > 0 then
                   begin
@@ -230,7 +230,7 @@ begin
                   else
                     Frame := 5;
 
-                  if Kbd.KeyDown[72] then
+                  if Kbd.KeyDown[SC_UP] then
                     Dy := -9 - Ord(p1_SuperJumpTimer > 0) * 2;
                 end
                 else
@@ -255,10 +255,10 @@ begin
                   if (g_objects[GroundBlock + 1].Kind <> KIND_ITEM) and (g_objects[GroundBlock + 1].Hp > 0) then
                     obj_HitAndScore(GroundBlock + 1, 2);
 
-                  evt_QueueSound(3);
+                  evt_QueueSound(SND_STOMP);
                 end;
 
-                if Kbd.KeyDown[50] and hud_ItemFlags[2] then
+                if Kbd.KeyDown[SC_M] and hud_ItemFlags[SLOT_SCROLL] then
                 begin
                   for J := 2 to obj_Count do
                     if (g_objects[J].Kind <> KIND_DYING) and (g_objects[J].Kind <> KIND_PLAYER_DEAD) and
@@ -269,11 +269,11 @@ begin
                   hud_EraseItemOnPage(2, 0, 1);
                 end;
 
-                if Kbd.KeyDown[80] and ((GroundClass = 1) or (GroundClass = 4)) then
+                if Kbd.KeyDown[SC_DOWN] and ((GroundClass = 1) or (GroundClass = 4)) then
                 begin
                   Aux := coll_FindDoorAtPlayer;
 
-                  if g_objects[Aux].Aux = 3 then
+                  if g_objects[Aux].Aux = DOOR_HIGH_SCORES then
                   begin
                     if snd_Enabled then
                       Sound.PlayTune(snd_TuneHighScore, 55, 0);
@@ -284,24 +284,25 @@ begin
                       Sound.PlayTune(snd_TuneTitle, 53, 0);
                   end
                   else if Aux > 0 then
-                    if ((g_objects[Aux].Aux <> 18) or hud_ItemFlags[5]) and
-                      ((g_objects[Aux].Aux <> 16) or hud_ItemFlags[4]) then
+                    if ((g_objects[Aux].Aux <> DOOR_NEEDS_MONKEY) or hud_ItemFlags[SLOT_MONKEY]) and
+                      ((g_objects[Aux].Aux <> DOOR_NEEDS_KEY) or hud_ItemFlags[SLOT_KEY]) then
                     begin
                       lvl_EnterDoor(Aux);
                       Exit;
                     end
                     else
-                      evt_QueueSound(5);
+                      evt_QueueSound(SND_LOCKED);
                 end;
 
-                if (Kbd.KeyDown[57] or Kbd.KeyDown[76]) and hud_ItemFlags[0] and (obj_ProjectileCount < 5) then
+                if (Kbd.KeyDown[SC_SPACE] or Kbd.KeyDown[SC_PAD5]) and hud_ItemFlags[SLOT_FIREBALL] and
+                  (obj_ProjectileCount < 5) then
                 begin
                   if Frame <= 4 then
                     Frame := 9
                   else
                     Frame := 10;
 
-                  if Kbd.KeyDown[76] then
+                  if Kbd.KeyDown[SC_PAD5] then
                     Inc(Frame, 2);
 
                   Inc(obj_ProjectileCount);
@@ -333,9 +334,9 @@ begin
                     end;
                   end;
 
-                  evt_QueueSound(0);
-                  Kbd.KeyDown[57] := False;
-                  Kbd.KeyDown[76] := False;
+                  evt_QueueSound(SND_SHOT);
+                  Kbd.KeyDown[SC_SPACE] := False;
+                  Kbd.KeyDown[SC_PAD5] := False;
                 end;
 
                 if coll_PlayerTouchesDeadly then
@@ -350,50 +351,50 @@ begin
                       g_objects[Aux].Hp := 0;
 
                       case g_objects[Aux].Frame of
-                        1:
+                        ITEM_RING:
                           begin
-                            hud_AddItem(1, 0, 1);
+                            hud_AddItem(ITEM_RING, 0, 1);
                             p1_InvincibleTimer := 200;
                           end;
-                        2:
-                          hud_AddItem(2, 0, 0);
-                        3:
+                        ITEM_FIREBALL:
+                          hud_AddItem(ITEM_FIREBALL, 0, 0);
+                        ITEM_BOOTS:
                           begin
-                            hud_AddItem(3, 1, 0);
+                            hud_AddItem(ITEM_BOOTS, 1, 0);
                             p1_SuperJumpTimer := 255;
                           end;
-                        4:
+                        ITEM_POTION:
                           if (g_objects[1].Hp = 10) and (game_Lives < 6) then
                           begin
                             hud_SetLives(game_Lives + 1);
-                            evt_QueueSound(6);
+                            evt_QueueSound(SND_EXTRA_LIFE);
                           end
                           else
                             hud_RefillEnergyBar;
-                        5:
-                          hud_AddItem(5, 2, 0);
-                        6:
-                          hud_AddItem(6, 1, 1);
-                        7:
+                        ITEM_SCROLL:
+                          hud_AddItem(ITEM_SCROLL, 2, 0);
+                        ITEM_KEY:
+                          hud_AddItem(ITEM_KEY, 1, 1);
+                        ITEM_MONKEY:
                           begin
-                            hud_AddItem(7, 2, 1);
+                            hud_AddItem(ITEM_MONKEY, 2, 1);
                             game_FollowerOn := True;
                             p1_ResetFollowerTrail;
                           end;
-                        8:
+                        ITEM_MONEY_BAG:
                           Inc(game_Score, 250);
-                        9:
+                        ITEM_DIAMOND:
                           Inc(game_Score, 500);
-                        10:
+                        ITEM_RUBY:
                           Inc(game_Score, 1000);
-                        11:
+                        ITEM_CHEST:
                           Inc(game_Score, 2000);
                       end;
 
-                      if (g_objects[Aux].Frame <> 1) and (g_objects[Aux].Frame <> 3) then
+                      if (g_objects[Aux].Frame <> ITEM_RING) and (g_objects[Aux].Frame <> ITEM_BOOTS) then
                         lvl_PresentFlags[g_objects[Aux].Aux] := False;
 
-                      if g_objects[Aux].Frame >= 8 then
+                      if g_objects[Aux].Frame >= ITEM_MONEY_BAG then
                         game_ScoreChanged := 1;
                     end
                     else
@@ -431,7 +432,7 @@ begin
                 if (GroundClass = 1) or (GroundClass = 4) then
                 begin
                   if (Frame = 3) or (Frame = 6) then
-                    evt_QueueSound(1);
+                    evt_QueueSound(SND_LAND);
 
                   if Dx > 0 then
                   begin
@@ -1120,11 +1121,11 @@ begin
         begin
           game_LastKey := Kbd.ReadScan;
 
-          if (game_LastKey = 25) and Kbd.KeyDown[29] then
+          if (game_LastKey = SC_P) and Kbd.KeyDown[SC_CTRL] then
             game_LastKey := Kbd.ReadScan
-          else if (game_LastKey = 59) and (g_objects[1].Kind = KIND_PLAYER) then
+          else if (game_LastKey = SC_F1) and (g_objects[1].Kind = KIND_PLAYER) then
             game_HelpRequest := 1
-          else if (game_LastKey = 16) and Kbd.KeyDown[29] then
+          else if (game_LastKey = SC_Q) and Kbd.KeyDown[SC_CTRL] then
           begin
             if game_Level = 1 then
               game_QuitToDos
@@ -1134,7 +1135,7 @@ begin
               Exit;
             end;
           end
-          else if (game_LastKey = 31) and Kbd.KeyDown[29] then
+          else if (game_LastKey = SC_S) and Kbd.KeyDown[SC_CTRL] then
           begin
             snd_Enabled := not snd_Enabled;
 
@@ -1215,7 +1216,7 @@ begin
       if (game_Score > game_NextLifeScore) and (game_Lives < 6) then
       begin
         hud_SetLives(game_Lives + 1);
-        evt_QueueSound(6);
+        evt_QueueSound(SND_EXTRA_LIFE);
         game_NextLifeScore := game_NextLifeScore + 10000;
       end;
     end;

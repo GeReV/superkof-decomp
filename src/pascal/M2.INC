@@ -17,13 +17,13 @@ begin
   if snd_Enabled then
     if not Sound.Playing then
       case Effect of
-        0: Ega.SpeakerSweep(3000, 1000, -2);
-        1: Ega.SpeakerSweep(10000, 9000, -1);
-        2: Ega.SpeakerSweep(9000, 13000, 4);
-        3: Ega.SpeakerSweep(9000, 13000, 2);
-        4: Ega.SpeakerSweep(10, 10000, 100);
-        5: Ega.SpeakerSweep(1000, 2000, 20);
-        6:
+        SND_SHOT: Ega.SpeakerSweep(3000, 1000, -2);
+        SND_LAND: Ega.SpeakerSweep(10000, 9000, -1);
+        SND_HIT: Ega.SpeakerSweep(9000, 13000, 4);
+        SND_STOMP: Ega.SpeakerSweep(9000, 13000, 2);
+        SND_DYING: Ega.SpeakerSweep(10, 10000, 100);
+        SND_LOCKED: Ega.SpeakerSweep(1000, 2000, 20);
+        SND_EXTRA_LIFE:
           begin
             evt_Beep(4000, 100);
             evt_Beep(3000, 100);
@@ -201,7 +201,7 @@ begin
     Delay(200);
   end;
 
-  if g_objects[ObjIdx].Aux = 4 then
+  if g_objects[ObjIdx].Aux = DOOR_QUIT then
     game_QuitToDos;
 
   with map_WarpTable[g_objects[ObjIdx].Aux] do
@@ -303,7 +303,7 @@ begin
         obj_HitAndScore(Target, 1);
         obj_Projectiles[I] := obj_Projectiles[obj_ProjectileCount];
         Dec(obj_ProjectileCount);
-        evt_QueueSound(2);
+        evt_QueueSound(SND_HIT);
       end
       else
       begin

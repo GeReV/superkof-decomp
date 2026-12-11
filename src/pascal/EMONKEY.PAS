@@ -24,6 +24,23 @@ const
   KIND_BOSS_L12_RIDER = 24; KIND_FUSE = 25; KIND_BOSS_L20 = 26; KIND_BOSS_L16 = 27;
   KIND_BOUNCING_FLYER = 28;
 
+  { scan codes (set 1) }
+  SC_Q = 16; SC_P = 25; SC_ENTER = 28; SC_CTRL = 29; SC_S = 31; SC_M = 50; SC_SPACE = 57; SC_F1 = 59;
+  SC_UP = 72; SC_LEFT = 75; SC_PAD5 = 76; SC_RIGHT = 77; SC_DOWN = 80;
+
+  { sound events (evt_QueueSound) }
+  SND_SHOT = 0; SND_LAND = 1; SND_HIT = 2; SND_STOMP = 3; SND_DYING = 4; SND_LOCKED = 5; SND_EXTRA_LIFE = 6;
+
+  { items: frame of sprite $10 }
+  ITEM_RING = 1; ITEM_FIREBALL = 2; ITEM_BOOTS = 3; ITEM_POTION = 4; ITEM_SCROLL = 5; ITEM_KEY = 6;
+  ITEM_MONKEY = 7; ITEM_MONEY_BAG = 8; ITEM_DIAMOND = 9; ITEM_RUBY = 10; ITEM_CHEST = 11;
+
+  { HUD item slots: hud_ItemFlags[Row * 3 + Col] }
+  SLOT_FIREBALL = 0; SLOT_BOOTS = 1; SLOT_SCROLL = 2; SLOT_RING = 3; SLOT_KEY = 4; SLOT_MONKEY = 5;
+
+  { door ids with a meaning of their own (the others index map_WarpTable) }
+  DOOR_HIGH_SCORES = 3; DOOR_QUIT = 4; DOOR_NEEDS_KEY = 16; DOOR_NEEDS_MONKEY = 18;
+
 type
   TPos = record X, Y: Integer; end;
 
