@@ -10,6 +10,7 @@ var
 begin
   obj_ProjectileCount := 0;
   evt_QueueCount := 0;
+
   for game_LoopIndex := 1 to 2 do
     with p1_TrailSlots[game_LoopIndex] do
     begin
@@ -18,13 +19,16 @@ begin
       Frame := g_objects[1].Frame;
     end;
   p1_ResetFollowerTrail;
+
   game_HelpRequest := 0;
   game_EndCountdown := 0;
   g_objects[1].Sprite := 1;
+
   repeat
     repeat
     until Abs(Mem[$40:$6C] - game_LastBiosTick) >= 2;
     game_LastBiosTick := Mem[$40:$6C];
+
     if (g_objects[1].X <= -1) and (game_Level > 1) then
     begin
       game_EntryMode := 0;
@@ -37,7 +41,9 @@ begin
       game_EntryMode := 1;
       Exit;
     end;
+
     Ega.SetDrawPage(1 - Ega.DrawPage);
+
     if p1_InvincibleTimer > 0 then
     begin
       Dec(p1_InvincibleTimer);
@@ -49,6 +55,7 @@ begin
         g_objects[1].Sprite := 1;
       end;
     end;
+
     if p1_SuperJumpTimer > 0 then
     begin
       Dec(p1_SuperJumpTimer);
@@ -57,6 +64,7 @@ begin
       if p1_SuperJumpTimer = 0 then
         hud_EraseItemOnPage(1, 0, 1);
     end;
+
     if (game_Level = 20) and (g_objects[1].X > 50) then
     begin
       if game_ScrollX < 50 then
@@ -70,24 +78,30 @@ begin
       game_ScrollX := 0;
     if game_ScrollX div 2 + 12 >= lvl_MapWidth then
       game_ScrollX := (lvl_MapWidth - 12) * 2;
+
     map_DrawPlayfield;
     Inc(game_FrameCounter);
+
     for game_LoopIndex := 2 to obj_Count do
       with g_objects[game_LoopIndex] do
         if Kind = 0 then
           spr_DrawClipped(spr_Table[Sprite].Frame[Frame], PPos(@X)^);
+
     obj_UpdateProjectiles;
+
     for game_LoopIndex := 1 to map_ParallaxCount do
       with map_ParallaxLayers[game_LoopIndex] do
       begin
         X := BaseX + Round((1 - 1 / spr_Table[Sprite].FrameCount) * game_ScrollX);
         spr_DrawClipped(spr_Table[Sprite].Frame[game_ScrollX mod spr_Table[Sprite].FrameCount + 1], PPos(@X)^);
       end;
+
     coll_Blocks[1].Left := g_objects[1].X;
     coll_Blocks[1].Top := g_objects[1].Y;
     coll_Blocks[1].Right := spr_Table[g_objects[1].Sprite].Frame[g_objects[1].Frame].WidthBytes + g_objects[1].X - 1;
     coll_Blocks[1].Bottom := spr_Table[g_objects[1].Sprite].Frame[g_objects[1].Frame].Rows + g_objects[1].Y - 1;
     coll_Blocks[1].Class_ := 3;
+
     for game_LoopIndex := obj_Count downto 1 do
       with g_objects[game_LoopIndex] do
       begin
@@ -95,6 +109,7 @@ begin
           coll_BlockCount := 0
         else
           coll_BlockCount := 1;
+
         if (Y > $A5) and (Kind <> 20) then
         begin
           if game_LoopIndex = 1 then
@@ -158,25 +173,31 @@ begin
                     Frame := 1
                   else
                     Frame := 5;
+
                 if p1_InvincibleTimer > 0 then
                   Sprite := 42 - Sprite;
+
                 coll_BuildObjectBlocks;
                 coll_AddMapBlocksAround(game_LoopIndex);
+
                 if Dy < 14 then
                   if Kbd.KeyDown[72] and (Dy < 0) then
                     Inc(Dy)
                   else
                     Inc(Dy, 2);
+
                 Dx := Ord(Kbd.KeyDown[77]) - Ord(Kbd.KeyDown[75]);
                 if Dx <> 0 then
                   obj_MoveXCollide(PObj(@X)^);
                 if Dy <> 0 then
                   obj_MoveYCollide(PObj(@X)^);
                 obj_ProbeGround(PObj(@X)^);
+
                 if (GroundClass = 1) or (GroundClass = 4) then
                 begin
                   if (Frame = 4) or (Frame = 8) then
                     evt_QueueSound(1);
+
                   if Dx > 0 then
                   begin
                     if Frame <> 1 then
@@ -195,6 +216,7 @@ begin
                     Frame := 1
                   else
                     Frame := 5;
+
                   if Kbd.KeyDown[72] then
                     Dy := -9 - Ord(p1_SuperJumpTimer > 0) * 2;
                 end
@@ -208,9 +230,11 @@ begin
                     Frame := 4
                   else
                     Frame := 8;
+
                   if Dy < 0 then
                     Dec(Frame);
                 end;
+
                 if GroundClass = 2 then
                 begin
                   Dy := -9 - Ord(p1_SuperJumpTimer > 0) * 2;
@@ -218,15 +242,18 @@ begin
                     obj_HitAndScore(GroundBlock + 1, 2);
                   evt_QueueSound(3);
                 end;
+
                 if Kbd.KeyDown[50] and (hud_ItemFlags[2] <> 0) then
                 begin
                   for J := 2 to obj_Count do
                     if (g_objects[J].Kind <> 4) and (g_objects[J].Kind <> 5) and (g_objects[J].Kind <> 1) and
                       (g_objects[J].Kind <> 0) then
                       obj_HitAndScore(J, 4);
+
                   hud_EraseItemOnPage(2, 0, 0);
                   hud_EraseItemOnPage(2, 0, 1);
                 end;
+
                 if Kbd.KeyDown[80] and ((GroundClass = 1) or (GroundClass = 4)) then
                 begin
                   Aux := coll_FindDoorAtPlayer;
@@ -248,6 +275,7 @@ begin
                     else
                       evt_QueueSound(5);
                 end;
+
                 if (Kbd.KeyDown[57] or Kbd.KeyDown[76]) and (hud_ItemFlags[0] <> 0) and (obj_ProjectileCount < 5) then
                 begin
                   if Frame <= 4 then
@@ -256,6 +284,7 @@ begin
                     Frame := 10;
                   if Kbd.KeyDown[76] then
                     Inc(Frame, 2);
+
                   Inc(obj_ProjectileCount);
                   obj_Projectiles[obj_ProjectileCount].Y := Y + 5;
                   if (Frame = 11) or (Frame = 12) then
@@ -282,10 +311,12 @@ begin
                       obj_Projectiles[obj_ProjectileCount].Image := 2;
                     end;
                   end;
+
                   evt_QueueSound(0);
                   Kbd.KeyDown[57] := False;
                   Kbd.KeyDown[76] := False;
                 end;
+
                 if coll_PlayerTouchesDeadly then
                   p1_DrainEnergy(Hp)
                 else
@@ -335,6 +366,7 @@ begin
                         11:
                           Inc(game_Score, 2000);
                       end;
+
                       if (g_objects[Aux].Frame <> 1) and (g_objects[Aux].Frame <> 3) then
                         lvl_PresentFlags[g_objects[Aux].Aux] := 0;
                       if g_objects[Aux].Frame >= 8 then
@@ -359,16 +391,19 @@ begin
                 coll_AddMapBlocksAround(game_LoopIndex);
                 if Dy < 14 then
                   Inc(Dy, 2);
+
                 Dx := Ord(g_objects[1].X > X) - Ord(g_objects[1].X < X);
                 if Dx <> 0 then
                   obj_MoveXCollide(PObj(@X)^);
                 if Dy <> 0 then
                   obj_MoveYCollide(PObj(@X)^);
                 obj_ProbeGround(PObj(@X)^);
+
                 if (GroundClass = 1) or (GroundClass = 4) then
                 begin
                   if (Frame = 3) or (Frame = 6) then
                     evt_QueueSound(1);
+
                   if Dx > 0 then
                   begin
                     if Frame <> 1 then
@@ -387,6 +422,7 @@ begin
                     Frame := 1
                   else
                     Frame := 4;
+
                   if (g_objects[1].Y + 15 < Y) and ((g_objects[1].X + 1 < X) or (X + 1 < g_objects[1].X)) and
                     (Random(3) = 0) then
                     Dy := -11;
@@ -414,10 +450,12 @@ begin
                   Dx := 1
                 else
                   Dx := 0;
+
                 if Dy < 14 then
                   Inc(Dy, 2);
                 coll_AddMapBlocksAround(game_LoopIndex);
                 obj_ProbeGround(PObj(@X)^);
+
                 if (GroundClass = 1) or (GroundClass = 4) then
                   if Dx > 0 then
                   begin
@@ -437,6 +475,7 @@ begin
                       obj_MoveXCollide(PObj(@X)^);
                       Frame := 3;
                     end;
+
                 if Dy <> 0 then
                   obj_MoveYCollide(PObj(@X)^);
               end;
@@ -454,10 +493,12 @@ begin
                   Dx := 1
                 else
                   Dx := 0;
+
                 if Dy < 14 then
                   Inc(Dy, 2);
                 coll_AddMapBlocksAround(game_LoopIndex);
                 obj_ProbeGround(PObj(@X)^);
+
                 if (GroundClass = 1) or (GroundClass = 4) then
                 begin
                   if Dx > 0 then
@@ -477,6 +518,7 @@ begin
                   Frame := 1
                 else if Dx < 0 then
                   Frame := 3;
+
                 if Dy <> 0 then
                   obj_MoveYCollide(PObj(@X)^);
                 obj_MoveXCollide(PObj(@X)^);
@@ -484,6 +526,7 @@ begin
             17:
               begin
                 coll_AddMapBlocksAround(game_LoopIndex);
+
                 if Dx < 0 then
                 begin
                   if Frame < 3 then
@@ -495,6 +538,7 @@ begin
                   Inc(Frame)
                 else
                   Frame := 4;
+
                 SavedDx := Dx;
                 obj_MoveXCollide(PObj(@X)^);
                 if SavedDx = 0 then
@@ -505,6 +549,7 @@ begin
             12:
               begin
                 Hp := 1;
+
                 if Dx < 0 then
                 begin
                   Inc(Frame);
@@ -517,6 +562,7 @@ begin
                   if Frame = 0 then
                     Frame := spr_Table[Sprite].FrameCount;
                 end;
+
                 SavedDy := Dy;
                 SavedDx := Dx;
                 if Dy < 14 then
@@ -525,6 +571,7 @@ begin
                 obj_MoveXCollide(PObj(@X)^);
                 obj_MoveYCollide(PObj(@X)^);
                 obj_ProbeGround(PObj(@X)^);
+
                 if (GroundClass = 1) or (GroundClass = 4) then
                   Dy := -Round(SavedDy * 0.9);
                 if (Dx = 0) and (Dy <> 0) then
@@ -546,6 +593,7 @@ begin
                   obj_MoveXCollide(PObj(@X)^);
                 obj_MoveYCollide(PObj(@X)^);
                 obj_ProbeGround(PObj(@X)^);
+
                 if (GroundClass = 1) or (GroundClass = 4) then
                 begin
                   Dy := -15;
@@ -557,11 +605,13 @@ begin
               begin
                 Frame := 3;
                 Kind := 4;
+
                 for J := 3 to obj_Count do
                 begin
                   g_objects[J].Kind := 25;
                   g_objects[J].Aux := J - 2;
                 end;
+
                 map_PatchLevel8AfterBoss;
                 lvl_PresentFlags[1] := 0;
               end
@@ -570,6 +620,7 @@ begin
                 if Dy < 14 then
                   Inc(Dy, 2);
                 coll_AddMapBlocksAround(game_LoopIndex);
+
                 SavedDx := Dx;
                 if SavedDx = 0 then
                   SavedDx := Random(2) * 2 - 1;
@@ -577,10 +628,12 @@ begin
                 obj_MoveYCollide(PObj(@X)^);
                 if Dx = 0 then
                   Dx := -SavedDx;
+
                 if Dx > 0 then
                   Frame := 1
                 else
                   Frame := 2;
+
                 obj_ProbeGround(PObj(@X)^);
                 if (GroundClass = 1) or (GroundClass = 4) then
                   Dy := -12;
@@ -630,11 +683,13 @@ begin
                   end
                   else
                     Frame := 3;
+
                 if Y >= 85 then
                   Dy := -2;
                 if Y <= 70 then
                   Dy := 2;
                 Inc(Y, Dy);
+
                 if Hp < 7 then
                   Sprite := 37;
               end;
@@ -692,11 +747,13 @@ begin
                   Frame := 2;
                   Aux := 1;
                 end;
+
                 if (Frame = 4) and (obj_Count < 15) then
                 begin
                   obj_Spawn(X - 1, Y + 28, 1, 30, 7, 3);
                   g_objects[obj_Count].Dy := 8;
                 end;
+
                 if Frame = 4 then
                 begin
                   X := 63;
@@ -706,6 +763,7 @@ begin
                   X := 65
                 else
                   X := 64;
+
                 if Y >= 80 then
                   Dy := -2;
                 if Y <= 66 then
@@ -753,12 +811,14 @@ begin
                 Dy := (Ord(g_objects[1].Y - 40 > Y) - Ord(g_objects[1].Y - 40 < Y)) * 3;
                 Dx := Ord(g_objects[1].X > X) - Ord(g_objects[1].X < X);
                 coll_AddMapBlocksAround(game_LoopIndex);
+
                 if Dx < 0 then
                   Frame := 2
                 else
                   Frame := 1;
                 obj_MoveXCollide(PObj(@X)^);
                 obj_MoveYCollide(PObj(@X)^);
+
                 if ((g_objects[1].Y > Y) and (X = g_objects[1].X)) or (Hp = 0) then
                 begin
                   if Frame = 1 then
@@ -773,8 +833,10 @@ begin
                     if obj_Count < 15 then
                       obj_Spawn(X, Y, 1, Sprite + 1, 15, 1);
                   end;
+
                   g_objects[obj_Count].Dy := 8;
                   Aux := 10;
+
                   if Hp = 0 then
                   begin
                     Frame := 5;
@@ -802,6 +864,7 @@ begin
                 Dx := Ord(g_objects[1].X > X) - Ord(g_objects[1].X < X);
                 X := X + Dx;
                 obj_MoveYCollide(PObj(@X)^);
+
                 if Dx > 0 then
                   Frame := 2
                 else
@@ -812,6 +875,7 @@ begin
                 Inc(Frame);
                 if Frame > spr_Table[Sprite].FrameCount then
                   Frame := 1;
+
                 if Dy < 0 then
                   Inc(Dy)
                 else
@@ -901,6 +965,7 @@ begin
                 SavedDy := Dy;
                 obj_MoveXCollide(PObj(@X)^);
                 obj_MoveYCollide(PObj(@X)^);
+
                 if SavedDx = 0 then
                   SavedDx := -Ord(g_objects[1].X > X) + Ord(g_objects[1].X < X);
                 if SavedDy = 0 then
@@ -917,6 +982,7 @@ begin
                   Dx := -Dx;
                 if ((Y <= 5) and (Dy < 0)) or ((Y >= 145) and (Dy > 0)) then
                   Dy := -Dy;
+
                 if Dx > 0 then
                   if Aux = 1 then
                   begin
@@ -945,12 +1011,14 @@ begin
                   end;
               end;
           end;
+
         if (game_LoopIndex > 1) and (Persistent = 0) and
           ((game_ScrollX - X > 5) or (X - game_ScrollX - 23 > 5)) then
         begin
           g_objects[game_LoopIndex] := g_objects[obj_Count];
           Dec(obj_Count);
         end;
+
         if game_LoopIndex = 1 then
           if g_objects[1].Frame = 10 then
             Dec(g_objects[1].X, 2)
@@ -965,6 +1033,7 @@ begin
             Inc(g_objects[1].X, 2)
           else if (g_objects[1].Frame = 11) or (g_objects[1].Frame = 12) then
             Inc(g_objects[1].Y, 10);
+
         if Kbd.KeyPressed then
         begin
           game_LastKey := Kbd.ReadScan;
@@ -992,6 +1061,7 @@ begin
           end;
         end;
       end;
+
     with p1_TrailSlots[p1_TrailSlot] do
       if game_FollowerOn and (g_objects[1].Kind = 2) then
       begin
@@ -1000,6 +1070,7 @@ begin
           Inc(p1_TrailSlot);
           if p1_TrailSlot > 2 then
             p1_TrailSlot := 1;
+
           g_objects[0].X := p1_TrailSlots[p1_TrailSlot].X;
           g_objects[0].Y := p1_TrailSlots[p1_TrailSlot].Y + 3;
           g_objects[0].Frame := p1_TrailSlots[p1_TrailSlot].Frame;
@@ -1015,12 +1086,15 @@ begin
             end
             else
               Dec(g_objects[0].Frame);
+
           p1_TrailSlots[p1_TrailSlot].X := g_objects[1].X;
           p1_TrailSlots[p1_TrailSlot].Y := g_objects[1].Y;
           p1_TrailSlots[p1_TrailSlot].Frame := g_objects[1].Frame;
         end;
+
         spr_DrawClipped(spr_Table[g_objects[0].Sprite].Frame[g_objects[0].Frame], PPos(@g_objects[0])^);
       end;
+
     if game_ScrollInNext <> 0 then
     begin
       game_ScrollInNext := 0;
@@ -1029,6 +1103,7 @@ begin
     end
     else
       Ega.ShowPage(Ega.DrawPage);
+
     if game_EndCountdown > 0 then
     begin
       Dec(game_EndCountdown);
@@ -1038,11 +1113,13 @@ begin
         Exit;
       end;
     end;
+
     if (game_HelpRequest <> 0) and (Ega.DrawPage = 0) then
     begin
       scr_ShowHelp;
       game_HelpRequest := 0;
     end;
+
     if game_ScoreChanged <> 0 then
     begin
       hud_DrawScore;
@@ -1054,9 +1131,11 @@ begin
         game_NextLifeScore := game_NextLifeScore + 10000;
       end;
     end;
+
     for game_LoopIndex := 1 to evt_QueueCount do
       evt_PlaySoundEffect(evt_Queue[game_LoopIndex]);
     evt_QueueCount := 0;
+
     if g_objects[1].Kind = 2 then
       obj_TrySpawnRandomEnemy;
   until False;

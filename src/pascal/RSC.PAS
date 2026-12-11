@@ -34,11 +34,13 @@ begin
   {$I-}
   Reset(RscFile, 1);
   {$I+}
+
   if IOResult > 0 then
   begin
     WriteLn('Unable to open MONKEY.RSC');
     Halt(0);
   end;
+
   GetMem(Buffer, WindowSize);
   WindowStart := -1;
 end;
@@ -61,6 +63,7 @@ begin
     WindowStart := Offset;
     BlockRead(RscFile, Buffer^, WindowSize, Got);
   end;
+
   Move(Buffer^[Offset - WindowStart + 1], Dest, Count);
 end;
 

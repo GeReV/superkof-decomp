@@ -46,15 +46,19 @@ var
   procedure attract_DrawSceneFrame(WalkerCount, Selected: Byte);
   begin
     Ega.SetDrawPage(1 - Ega.DrawPage);
+
     repeat
     until Abs(Mem[$40:$6C] - game_LastBiosTick) >= 2;
     game_LastBiosTick := Mem[$40:$6C];
+
     g_objects[1].X := Scene.Walkers[1].X;
     g_objects[1].Y := Scene.Walkers[1].Y;
     g_objects[1].Frame := Scene.Walkers[1].Frame;
     g_objects[1].Sprite := Scene.Walkers[1].Sprite;
+
     Ega.PutPlanes(2, 16, 0, 0, 24, 160, 24, 160, vid_PictureBuffer^, TScreen(vid_PictureBuffer^)[$F00],
       TScreen(vid_PictureBuffer^)[$1E00], TScreen(vid_PictureBuffer^)[$2D00]);
+
     while WalkerCount > 0 do
     begin
       with Scene.Walkers[WalkerCount] do
@@ -64,21 +68,25 @@ var
           spr_DrawClipped(spr_Table[31].Frame[7], Scene.EdgeLeft.Pos);
           spr_DrawClipped(spr_Table[31].Frame[8], Scene.EdgeRight.Pos);
         end;
+
         spr_DrawClipped(spr_Table[Sprite].Frame[Frame], Pos);
         if (Sprite = 1) or (Sprite = $29) then
           p1_DrawCompanion;
       end;
       Dec(WalkerCount);
     end;
+
     if Selected = 0 then
     begin
       spr_DrawClipped(spr_Table[31].Frame[7], Scene.EdgeLeft.Pos);
       spr_DrawClipped(spr_Table[31].Frame[8], Scene.EdgeRight.Pos);
     end;
+
     for WalkerCount := 0 to 2 do
       with Scene.Movers[WalkerCount] do
       begin
         spr_DrawClipped(spr_Table[Sprite].Frame[Frame], Pos);
+
         if X < 1 then
           Dx := 1
         else if X > 22 then
@@ -89,6 +97,7 @@ var
           Dy := -4;
         X := X + Dx;
         Y := Y + Dy;
+
         if Dx > 0 then
         begin
           if Frame = 1 then
@@ -134,6 +143,7 @@ var
             Frame := 4;
         end;
       end;
+
     Ega.ShowPage(Ega.DrawPage);
   end;
 
@@ -169,13 +179,16 @@ begin
   Ega.PutPlanes(2, 16, 0, 0, 24, 160, 24, 160, vid_PictureBuffer^, TScreen(vid_PictureBuffer^)[$F00],
     TScreen(vid_PictureBuffer^)[$1E00], TScreen(vid_PictureBuffer^)[$2D00]);
   vid_ScrollInPlayfield;
+
   Kbd.Flush;
   game_ScrollX := 0;
+
   repeat
     Scene.EdgeLeft.X := 0;
     Scene.EdgeLeft.Y := $5D;
     Scene.EdgeRight.X := $16;
     Scene.EdgeRight.Y := $5D;
+
     Scene.Movers[0].X := 0;
     Scene.Movers[0].Y := 0;
     Scene.Movers[0].Sprite := 3;
@@ -190,6 +203,7 @@ begin
     Scene.Movers[2].Sprite := $2B;
     Scene.Movers[2].Frame := 1;
     Scene.Movers[2].Dy := 4;
+
     { scene 1: the player walks right }
     Scene.Walkers[1].X := -2;
     Scene.Walkers[1].Y := 111;
@@ -201,6 +215,7 @@ begin
       Scene.Walkers[1].Frame := 3 - Scene.Walkers[1].Frame;
       Inc(Scene.Walkers[1].X);
     end;
+
     { scene 2: the player runs left, chased }
     Scene.Walkers[1].Frame := 5;
     Scene.Walkers[1].Y := 130;
@@ -216,6 +231,7 @@ begin
       Dec(Scene.Walkers[1].X, 2);
       Dec(Scene.Walkers[2].X);
     end;
+
     { scene 3: the player hops right }
     Scene.Walkers[1].X := -2;
     Scene.Walkers[1].Frame := 3;
@@ -238,6 +254,7 @@ begin
       Inc(Scene.Walkers[1].X);
       Inc(Scene.Walkers[2].X);
     end;
+
     { scene 4: the player runs left, chased by three }
     Scene.Walkers[1].X := 25;
     Scene.Walkers[1].Frame := 5;
@@ -263,6 +280,7 @@ begin
       Dec(Scene.Walkers[3].X);
       Dec(Scene.Walkers[4].X);
     end;
+
     { scene 5: reversal, the flashing player chases them right }
     Scene.Walkers[1].X := -7;
     Scene.Walkers[1].Frame := 1;
@@ -283,6 +301,7 @@ begin
       Inc(Scene.Walkers[3].X, 2);
       Inc(Scene.Walkers[4].X, 2);
     end;
+
     { scene 6: the player runs left, a walker drifts left }
     Scene.Walkers[1].X := 26;
     Scene.Walkers[1].Frame := 5;
@@ -299,6 +318,7 @@ begin
       attract_StepWalkerLeft;
       Dec(Scene.Walkers[1].X, 2);
     end;
+
     { scene 7: the player walks right with a companion }
     Scene.Walkers[1].Frame := 1;
     Scene.Walkers[1].Y := 111;
@@ -315,6 +335,7 @@ begin
       Inc(Scene.Walkers[1].X);
       Inc(Scene.Walkers[2].X);
     end;
+
     { scene 8: the player walks left }
     Scene.Walkers[1].X := 26;
     Scene.Walkers[1].Frame := 5;
@@ -326,6 +347,7 @@ begin
       Dec(Scene.Walkers[1].X);
     end;
   until Kbd.KeyPressed;
+
   game_LastKey := Kbd.ReadScan;
 end;
 
@@ -340,6 +362,7 @@ begin
   Ega.PutPlanes(2, 16, 0, 0, 24, 160, 24, 160, vid_PictureBuffer^, TScreen(vid_PictureBuffer^)[$F00],
     TScreen(vid_PictureBuffer^)[$1E00], TScreen(vid_PictureBuffer^)[$2D00]);
   vid_ScrollInPlayfield;
+
   Kbd.Flush;
   if ShowTrail then
     scr_DrawMapTrail;
@@ -359,6 +382,7 @@ procedure scr_ShowVictory;
 begin
   if snd_Enabled then
     Sound.PlayTune(snd_TuneVictory, 62, 0);
+
   scr_ShowPictureWaitKey($25A30, False);
   game_Level := 1;
   Ega.SetDrawPage(0);
@@ -400,17 +424,21 @@ begin
   Ega.SetDrawPage(1);
   Ega.ShowPage(0);
   Ega.FillRect(2, 16, 25, 175, 10);
+
   vid_DrawText16(0, 0, 0, ' '#$8D#$89#$80#$89#$99#$84' '#$98#$94#$91' ');  { " ספר השיאים " }
+
   for I := 1 to 8 do
   begin
     Score := hs_Table[I].Score;
     if Score > 99999 then
       Score := 99999;
+
     Str(Score, Line);
     Line := Copy('00000', 1, 5 - Length(Line)) + Line;
     Line := hs_Table[I].Name + ' ' + Line;
     vid_DrawText16(0, I + 1, 2 - Ord(I <> Highlight), Line);
   end;
+
   vid_ScrollInPlayfield;
   game_LastKey := Kbd.ReadScan;
 end;
@@ -428,6 +456,7 @@ begin
         TScreen(spr_Table[1].Frame[1].Data^)[$4C], TScreen(spr_Table[1].Frame[1].Data^)[$72],
         TScreen(spr_Table[1].Frame[1].Data^)[$98]);
   end;
+
   game_Lives := Lives;
 end;
 

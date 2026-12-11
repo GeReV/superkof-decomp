@@ -70,10 +70,16 @@ begin
   RowMin := g_objects[ObjIdx].Y div 16 - 1;
   RowMax := (g_objects[ObjIdx].Y +
     spr_Table[g_objects[ObjIdx].Sprite].Frame[g_objects[ObjIdx].Frame].Rows - 1) div 16 + 1;
-  if RowMin < 0 then RowMin := 0;
-  if RowMax > 9 then RowMax := 9;
-  if ColMin < 0 then ColMin := 0;
-  if ColMax > lvl_MapWidth then ColMax := lvl_MapWidth;
+
+  if RowMin < 0 then
+    RowMin := 0;
+  if RowMax > 9 then
+    RowMax := 9;
+  if ColMin < 0 then
+    ColMin := 0;
+  if ColMax > lvl_MapWidth then
+    ColMax := lvl_MapWidth;
+
   for Col := ColMin to ColMax do
     for Row := RowMin to RowMax do
       if (tile_Set[map_Tiles[Col, Row]].Attribute = 1) or (tile_Set[map_Tiles[Col, Row]].Attribute = 4) or
@@ -99,6 +105,7 @@ begin
      (coll_Blocks[I].Right >= g_objects[1].X) and (coll_Blocks[I].Left <= g_objects[1].X + 1) and
      (coll_Blocks[I].Bottom >= g_objects[1].Y) and (coll_Blocks[I].Top <= g_objects[1].Y + 18)) do
     Inc(I);
+
   if I >= obj_Count then
     coll_FindTouchedEnemyOrItem := 0
   else
@@ -117,6 +124,7 @@ begin
      (coll_Blocks[I].Bottom >= g_objects[1].Y) and
      (coll_Blocks[I].Top <= spr_Table[g_objects[1].Sprite].Frame[g_objects[1].Frame].Rows + g_objects[1].Y - 1)) do
     Inc(I);
+
   if I >= obj_Count then
     coll_FindDoorAtPlayer := 0
   else
@@ -141,6 +149,7 @@ begin
       p1_CompanionPos[1] := g_objects[1].X + 2;
       FrameBase := 2;
     end;
+
     if g_objects[1].Frame = 9 then
       Dec(p1_CompanionPos[2])
     else if g_objects[1].Frame = 10 then
@@ -152,6 +161,7 @@ begin
       Dec(p1_CompanionPos[2], 3)
     else if (g_objects[1].Frame = 11) or (g_objects[1].Frame = 12) then
       Inc(p1_CompanionPos[2], 10);
+
     if g_objects[1].Sprite = 1 then
       SpriteIdx := 32
     else
@@ -166,11 +176,13 @@ var
   Step, DoorFrame: Byte;
 begin
   Ega.SetDrawPage(1 - Ega.DrawPage);
+
   for Step := 1 to spr_Table[g_objects[ObjIdx].Sprite].FrameCount + 1 do
   begin
     DoorFrame := Step;
     if DoorFrame > spr_Table[g_objects[ObjIdx].Sprite].FrameCount then
       Dec(DoorFrame);
+
     Ega.SetDrawPage(1 - Ega.DrawPage);
     map_DrawPlayfield;
     spr_DrawClipped(spr_Table[g_objects[ObjIdx].Sprite].Frame[DoorFrame], PPos(@g_objects[ObjIdx])^);
@@ -179,8 +191,10 @@ begin
     Ega.ShowPage(Ega.DrawPage);
     Delay(200);
   end;
+
   if g_objects[ObjIdx].Aux = 4 then
     game_QuitToDos;
+
   with map_WarpTable[g_objects[ObjIdx].Aux] do
   begin
     game_Level := Level;
@@ -206,6 +220,7 @@ begin
        (coll_Blocks[I].Right >= g_objects[1].X) and (coll_Blocks[I].Left <= g_objects[1].X + 1) and
        (coll_Blocks[I].Bottom >= g_objects[1].Y) and (coll_Blocks[I].Top <= g_objects[1].Y + 18)) do
       Inc(I);
+
     if I > coll_BlockCount then
       coll_PlayerTouchesDeadly := False
     else
@@ -255,7 +270,9 @@ begin
         HitRight := 2
       else
         HitRight := 0;
+
       spr_DrawClipped(spr_ProjectileImages[Image + Ega.DrawPage], PPos(@X)^);
+
       Target := obj_Count;
       while (Target > 1) and
         ((g_objects[Target].Kind = 4) or (g_objects[Target].Kind = 5) or (g_objects[Target].Kind = 1) or
@@ -265,6 +282,7 @@ begin
            < HitLeft + X) or
          (g_objects[Target].Y + spr_Table[g_objects[Target].Sprite].Frame[g_objects[Target].Frame].Rows - 1 < Y)) do
         Dec(Target);
+
       if Target > 1 then
       begin
         obj_HitAndScore(Target, 1);
@@ -458,6 +476,7 @@ begin
           X := Random(2) * 28 + (game_ScrollX - 4);
           Y := Random(140);
           Persistent := 0;
+
           case game_Level of
             2..4:
               case Random(10) of
@@ -495,6 +514,7 @@ begin
                 11, 12: spawn_HomingFlyer;
               end;
           end;
+
           coll_BlockCount := 0;
           if (X div 2 > lvl_MapWidth) or (X < 0) then
             Dec(obj_Count)
@@ -507,6 +527,7 @@ begin
                (coll_Blocks[I].Top <= spr_Table[Sprite].Frame[1].Rows + Y - 1) and
                (coll_Blocks[I].Right >= X) and (coll_Blocks[I].Bottom >= Y)) do
               Inc(I);
+
             if I <= coll_BlockCount then
               Dec(obj_Count);
           end;

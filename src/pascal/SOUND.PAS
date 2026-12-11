@@ -68,9 +68,11 @@ begin
           Port[$61] := Port[$61] and $FE;
         end;
       end;
+
       if Playing then
       begin
         TicksLeft := CurTune^[NoteIndex].Ticks;
+
         inline($FA);                            { CLI }
         Port[$43] := $B6;
         Divisor := CurTune^[NoteIndex].Divisor;
@@ -82,6 +84,7 @@ begin
         end
         else
           Port[$61] := Port[$61] and $FE;
+
         Inc(NoteIndex);
         Retrigger := False;
       end;
@@ -118,6 +121,7 @@ begin
   CurTune := @Tune;
   LastIndex := Count - 1;
   NoteIndex := 0;
+
   if Repeats = 0 then
     LoopForever := True
   else
@@ -125,6 +129,7 @@ begin
     LoopForever := False;
     RepeatsLeft := Repeats;
   end;
+
   TicksLeft := 1;
   Playing := True;
 end;

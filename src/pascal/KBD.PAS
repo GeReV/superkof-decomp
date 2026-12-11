@@ -69,11 +69,13 @@ var
 procedure Int9Handler; interrupt;
 begin
   LastScan := Port[$60];
+
   Port61Saved := Port[$61];
   Port61Ack := Port61Saved or $80;
   Port[$61] := Port61Ack;
   Port[$61] := Port61Saved;
   Port[$20] := $20;
+
   if (LastScan and $80) > 0 then
     KeyDown[LastScan and $7F] := False
   else
@@ -85,6 +87,7 @@ begin
       Inc(RingWrite);
       if RingWrite > 16 then
         RingWrite := 1;
+
       if RingWrite = RingRead then
       begin
         Inc(RingRead);
@@ -127,6 +130,7 @@ begin
   FillChar(KeyDown, SizeOf(KeyDown), 0);
   GetIntVec(9, OldInt9);
   SetIntVec(9, @Int9Handler);
+
   RingRead := 1;
   RingWrite := 1;
 end;

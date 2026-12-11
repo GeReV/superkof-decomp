@@ -15,8 +15,10 @@ begin
   Width := Desc.WidthBytes;
   Height := Desc.Rows;
   Size := Width * Height;  { dead store in the original (0040-0046) }
+
   if (DstX + Width - 1 < 2) or (DstX > $19) or (DstY + Height - 1 < $10) or (DstY > $AF) then
     Exit;
+
   if DstX < 2 then
   begin
     Dec(Width, 2 - DstX);
@@ -25,6 +27,7 @@ begin
   end;
   if DstX + Width > $19 then
     Width := $19 - DstX + 1;
+
   if DstY < $10 then
   begin
     Dec(Height, $10 - DstY);
@@ -33,8 +36,10 @@ begin
   end;
   if DstY + Height > $AF then
     Height := $AF - DstY + 1;
+
   if (Width = 0) or (Height = 0) then
     Exit;
+
   Ega.PutSpriteMasked(DstX, DstY, SrcX, SrcY, Width, Height, Desc.WidthBytes, Desc.Rows, Desc.Data);
 end;
 
@@ -63,6 +68,7 @@ begin
         (coll_Blocks[I].Bottom >= Obj.Y) then
         Obj.Dx := Obj.X - coll_Blocks[I].Right - 1;
   end;
+
   Obj.X := Obj.Dx + Obj.X;
 end;
 
@@ -86,6 +92,7 @@ begin
   begin
     if Obj.Dy + Obj.Y < -10 then
       Obj.Dy := -10 - Obj.Y;
+
     for I := 1 to coll_BlockCount do
       if ((coll_Blocks[I].Class_ = 1) or (coll_Blocks[I].Class_ = 3)) and
         (coll_Blocks[I].Bottom >= Obj.Dy + Obj.Y) and (coll_Blocks[I].Bottom < Obj.Y) and
@@ -93,6 +100,7 @@ begin
         (coll_Blocks[I].Right >= Obj.X) then
         Obj.Dy := coll_Blocks[I].Bottom - Obj.Y + 1;
   end;
+
   Obj.Y := Obj.Dy + Obj.Y;
 end;
 
@@ -107,6 +115,7 @@ begin
      (coll_Blocks[I].Right >= Obj.X) and
      (coll_Blocks[I].Top = spr_Table[Obj.Sprite].Frame[1].Rows + Obj.Y)) do
     Inc(I);
+
   if I > coll_BlockCount then
     Obj.GroundClass := 0
   else
@@ -124,19 +133,23 @@ var
   Sel: array[0..3] of Byte;
 begin
   Dst.FrameCount := spr_Table[SrcSprite].FrameCount;
+
   Sel[0] := Sel0;
   Sel[1] := Sel1;
   Sel[2] := Sel2;
   Sel[3] := Sel3;
+
   for FrameIdx := 1 to Dst.FrameCount do
     with Dst.Frame[FrameIdx] do
     begin
       WidthBytes := spr_Table[SrcSprite].Frame[FrameIdx].WidthBytes;
       Rows := spr_Table[SrcSprite].Frame[FrameIdx].Rows;
       PlaneSize := WidthBytes * Rows;
+
       GetMem(Data, PlaneSize * 5);
       FillChar(Data^, PlaneSize * 4, 0);
       Move(spr_Table[SrcSprite].Frame[FrameIdx].Data^, Data^, PlaneSize);
+
       for Plane := 0 to 3 do
         if Sel[Plane] > 0 then
           if Sel[Plane] < $FF then
@@ -152,6 +165,7 @@ procedure vid_ScrollInPlayfield;
 begin
   Port[$3C4] := 2;
   Port[$3C5] := $F;
+
   { Hand-written assembly in the original (inc dx between the GC index and data ports, rep movsb
     with DS = ES = A000h): EGA write mode 1 latch copies. }
   asm
@@ -211,6 +225,7 @@ begin
         jne     @@next
         pop     ds
   end;
+
   Port[$3CE] := 5;
   Port[$3CF] := 0;
 end;
@@ -236,6 +251,7 @@ var
 begin
   Str(game_Score, Digits);
   Digits := Copy('00000', 1, 5 - Length(Digits)) + Digits;
+
   for Page := 0 to 1 do
   begin
     Ega.SetDrawPage(1 - Ega.DrawPage);
@@ -261,6 +277,7 @@ begin
         PByteArr(spr_Table[5].Frame[1].Data)^[$10], PByteArr(spr_Table[5].Frame[1].Data)^[$20],
         PByteArr(spr_Table[5].Frame[1].Data)^[$30], PByteArr(spr_Table[5].Frame[1].Data)^[$40]);
   end;
+
   g_objects[1].Hp := 10;
 end;
 
@@ -274,6 +291,7 @@ begin
     Ega.SetDrawPage(1 - Ega.DrawPage);
     Ega.FillRect(g_objects[1].Hp + $1C - Amount, $75, g_objects[1].Hp + $1B, $88, 0);
   end;
+
   Dec(g_objects[1].Hp, Amount);
 end;
 
@@ -302,6 +320,7 @@ begin
         PByteArr(Data)^[WidthBytes * Rows], PByteArr(Data)^[WidthBytes * Rows * 2],
         PByteArr(Data)^[WidthBytes * Rows * 3], PByteArr(Data)^[WidthBytes * Rows * 4], Data^);
   end;
+
   hud_ItemFlags[Row * 3 + Col] := 1;
 end;
 
@@ -314,6 +333,7 @@ begin
   Ega.SetDrawPage(Page);
   Ega.FillRect(Col * 3 + $1D, Row * $13 + $12, Col * 3 + $1D + 1, Row * $13 + $12 + $F, 0);
   Ega.SetDrawPage(Ega.DrawPage);
+
   if Page = 1 then
     hud_ItemFlags[Row * 3 + Col] := 0;
 end;
@@ -328,19 +348,23 @@ begin
   Sel[1] := Sel1;
   Sel[2] := Sel2;
   Sel[3] := Sel3;
+
   repeat
     tile_Set[DstTile].FrameCount := tile_Set[SrcTile].FrameCount;
     tile_Set[DstTile].Attribute := tile_Set[SrcTile].Attribute;
+
     for FrameIdx := 0 to tile_Set[DstTile].FrameCount - 1 do
       for Plane := 0 to 3 do
         if Sel[Plane] = 0 then
           FillChar(tile_Set[DstTile].Frame[FrameIdx, Plane], $20, 0)
         else
           Move(tile_Set[SrcTile].Frame[FrameIdx, Sel[Plane] - 1], tile_Set[DstTile].Frame[FrameIdx, Plane], $20);
+
     Dec(Count);
     Inc(DstTile);
     Inc(SrcTile);
   until Count = 0;
+
   if DstTile - 1 > tile_LastIndex then
     tile_LastIndex := DstTile - 1;
 end;
@@ -356,6 +380,7 @@ begin
   g_objects[obj_Count].Hp := Hp;
   g_objects[obj_Count].Kind := Kind;
   g_objects[obj_Count].Persistent := 0;
+
   case g_objects[obj_Count].Kind of
     KIND_BOSS_L8_SEGMENT, KIND_BOSS_L8, KIND_BOSS_L20, KIND_BOSS_L12_RIDER, KIND_BOSS_L12, KIND_BOSS_L16,
     KIND_GROWING_FIXTURE, KIND_PING_PONG_FIXTURE:
@@ -367,6 +392,7 @@ begin
   else
     g_objects[obj_Count].CollClass := 2;
   end;
+
   g_objects[obj_Count].Dx := 0;
   g_objects[obj_Count].Dy := 0;
   g_objects[obj_Count].Aux := 0;
@@ -388,6 +414,7 @@ begin
   tile_BlitY := Y;
   tile_BlitSource := tile_VramOffset[Tile, Frame];
   tile_BlitPageBase := Ega.DrawPage * $2000;
+
   { Hand-written assembly in the original (byte-sized 8-bit mul on the row, DS switched to A000h,
     an unrolled 16-row byte copy): copies the tile from the VRAM tile cache. }
   asm
@@ -444,6 +471,7 @@ begin
   tile_BlitY := Y;
   tile_BlitSource := tile_VramOffset[Tile, Frame];
   tile_BlitPageBase := Ega.DrawPage * $2000;
+
   { Hand-written assembly in the original (byte-sized 8-bit mul on the row, DS switched to A000h,
     an unrolled 16-row byte copy): copies the tile from the VRAM tile cache. }
   asm
@@ -500,6 +528,7 @@ begin
   tile_BlitY := Y;
   tile_BlitSource := tile_VramOffset[Tile, Frame];
   tile_BlitPageBase := Ega.DrawPage * $2000;
+
   { Hand-written assembly in the original (byte-sized 8-bit mul on the row, DS switched to A000h,
     an unrolled 16-row 2-byte copy): copies the tile from the VRAM tile cache. }
   asm
@@ -602,6 +631,7 @@ var
 begin
   Port[$3C4] := 2;
   Port[$3C5] := $F;
+
   { Write mode 1. The original loads DX before AL here, which no Port[] assignment produces
     (Port[] := constant loads AL first, as two lines above): hand-written assembly. }
   asm
@@ -612,20 +642,24 @@ begin
         mov     al, 1
         out     dx, al
   end;
+
   FirstCol := game_ScrollX div 2;
   if Boolean(game_ScrollX mod 2) then
   begin
     StartCol := 1;
     LastRow := 9;
     ScreenY := $10;
+
     for Row := 0 to 9 do
     begin
       with tile_Set[map_Tiles[FirstCol, Row]] do
         AnimFrame := game_FrameCounter mod FrameCount;
       tile_DrawRightHalfAtLeftEdge(ScreenY, map_Tiles[FirstCol, Row], AnimFrame);
+
       with tile_Set[map_Tiles[FirstCol + $C, Row]] do
         AnimFrame := game_FrameCounter mod FrameCount;
       tile_DrawLeftHalfAtRightEdge(ScreenY, map_Tiles[FirstCol + $C, Row], AnimFrame);
+
       Inc(ScreenY, $10);
     end;
   end
@@ -634,6 +668,7 @@ begin
     StartCol := 0;
     LastRow := 9;
   end;
+
   ScreenCol := StartCol + 2;
   for MapCol := StartCol to $B do
   begin
@@ -647,6 +682,7 @@ begin
     end;
     Inc(ScreenCol, 2);
   end;
+
   Port[$3CE] := 5;
   Port[$3CF] := 0;
 end;

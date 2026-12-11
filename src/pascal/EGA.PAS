@@ -79,11 +79,13 @@ procedure SpeakerSweep(Start, Stop: Word; Step: Integer);
 begin
   Port[$43] := $B6;
   Port[$61] := Port[$61] or 3;
+
   repeat
     Port[$42] := Lo(Start);
     Port[$42] := Hi(Start);
     Start := Start + Step;
   until ((Start > Stop) and (Step > 0)) or ((Start < Stop) and (Step < 0));
+
   Port[$61] := Port[$61] and $FE;
 end;
 
@@ -133,6 +135,7 @@ begin
   R.AH := 0;
   R.AL := $0D;
   Intr($10, R);
+
   SetDrawPage(0);
   ShowPage(0);
 end;
@@ -147,12 +150,15 @@ begin
   SrcRows := Rows;
   GHeight := Height;
   GWidth := Width;
+
   Plane0 := @P0;
   Plane1 := @P1;
   Plane2 := @P2;
   Plane3 := @P3;
+
   SrcOffset := SrcY * SrcStride + SrcX;
   DstOffset := 40 * DstY + DstX;
+
   inline($FC);                                  { CLD }
   for Y := SrcY to SrcY + GHeight - 1 do
   begin
@@ -210,6 +216,7 @@ begin
       rep movsb
       mov ds,dx
     end;
+
     Inc(SrcOffset, SrcStride);
     Inc(DstOffset, 40);
   end;
@@ -226,24 +233,30 @@ begin
   SrcRows := Rows;
   GHeight := Height;
   GWidth := Width;
+
   Plane0 := @P0;
   Plane1 := @P1;
   Plane2 := @P2;
   Plane3 := @P3;
   MaskPtr := @Mask;
+
   Port[$3C4] := 2;
+
   SrcOff := SrcY * SrcStride + SrcX + 1;
   DstOff := 40 * DstY + DstX;
+
   for Y := SrcY to SrcY + GHeight - 1 do
   begin
     SrcOffset := SrcOff;
     DstOffset := DstOff;
     Inc(SrcOff, SrcStride);
     Inc(DstOff, 40);
+
     for X := SrcX to SrcX + GWidth - 1 do
     begin
       SetGcReg(8, MaskPtr^[SrcOffset]);
       Latch := DrawPtr^[DstOffset];
+
       Port[$3C5] := 1;
       DrawPtr^[DstOffset] := Plane0^[SrcOffset];
       Port[$3C5] := 2;
@@ -252,10 +265,12 @@ begin
       DrawPtr^[DstOffset] := Plane2^[SrcOffset];
       Port[$3C5] := 8;
       DrawPtr^[DstOffset] := Plane3^[SrcOffset];
+
       Inc(SrcOffset);
       Inc(DstOffset);
     end;
   end;
+
   SetGcReg(8, $FF);
 end;
 
@@ -271,10 +286,13 @@ begin
   GHeight := Height;
   SrcStride := Stride;
   SrcRows := Rows;
+
   Plane0 := Src;
   SrcOffset := DrawPage * 8192;
+
   Port[$3CE] := 5;
   Port[$3CF] := 0;
+
   asm
       mov dx,3C4h
       mov al,2
@@ -483,6 +501,7 @@ begin
       pop ax
       pop ds
   end;
+
   Port[$3C4] := 2;
   Port[$3C5] := $0F;
   Port[$3CE] := 8;
@@ -495,6 +514,7 @@ var
   Ofs, EndOfs: Word;
 begin
   EndOfs := Y2 * 40 + X1;
+
   SetSeqReg(2, Color);
   Ofs := Y1 * 40 + X1;
   while Ofs <= EndOfs do
@@ -502,6 +522,7 @@ begin
     FillChar(DrawPtr^[Ofs], X2 - X1 + 1, $FF);
     Ofs := Ofs + 40;
   end;
+
   SetSeqReg(2, 15 - Color);
   Ofs := Y1 * 40 + X1;
   while Ofs <= EndOfs do
@@ -523,6 +544,7 @@ begin
   begin
     Mask := $FF shr (X1 mod 8);
     SetGcReg(8, Mask);
+
     Ofs := LeftOfs;
     SetSeqReg(2, Color);
     for Y := Y1 to Y2 do
@@ -531,6 +553,7 @@ begin
       DrawPtr^[Ofs] := $FF;
       Ofs := Ofs + 40;
     end;
+
     Ofs := LeftOfs;
     SetSeqReg(2, 15 - Color);
     for Y := Y1 to Y2 do
@@ -539,14 +562,17 @@ begin
       DrawPtr^[Ofs] := 0;
       Ofs := Ofs + 40;
     end;
+
     Inc(LeftCol);
   end;
+
   RightOfs := 40 * Y1 + X2 div 8;
   RightCol := X2 div 8;
   if X2 mod 8 < 7 then
   begin
     Mask := $FF shl (7 - X2 mod 8);
     SetGcReg(8, Mask);
+
     Ofs := RightOfs;
     SetSeqReg(2, Color);
     for Y := Y1 to Y2 do
@@ -555,6 +581,7 @@ begin
       DrawPtr^[Ofs] := $FF;
       Ofs := Ofs + 40;
     end;
+
     Ofs := RightOfs;
     SetSeqReg(2, 15 - Color);
     for Y := Y1 to Y2 do
@@ -563,10 +590,13 @@ begin
       DrawPtr^[Ofs] := 0;
       Ofs := Ofs + 40;
     end;
+
     Dec(RightCol);
   end;
+
   SetGcReg(8, $FF);
   Latch := DrawPtr^[0];
+
   if LeftCol <= RightCol then
     FillRect(LeftCol, Y1, RightCol, Y2, Color);
 end;

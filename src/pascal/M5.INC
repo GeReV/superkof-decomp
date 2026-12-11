@@ -7,12 +7,14 @@ var
   Addr, VramOfs: Word;
 begin
   VramOfs := $4000;
+
   for Tile := 0 to tile_LastIndex do
     for FrameIdx := 0 to tile_Set[Tile].FrameCount - 1 do begin
       tile_VramOffset[Tile, FrameIdx] := VramOfs;
       for Plane := 0 to 3 do begin
         Port[$3C4] := 2;
         Port[$3C5] := 1 shl Plane;
+
         Addr := VramOfs;
         for ByteIdx := 0 to 31 do begin
           Mem[$A000:Addr] := tile_Set[Tile].Flat[FrameIdx, Plane * 32 + ByteIdx];
@@ -32,9 +34,11 @@ begin
   if tile_CachedOffset <> Offset then begin
     tile_CachedOffset := Offset;
     Start := Offset;
+
     Rsc.Read(tile_LastIndex, Offset, 1);
     Dec(tile_LastIndex);
     Inc(Offset);
+
     for I := 0 to tile_LastIndex do begin
       Rsc.Read(tile_Set[I].FrameCount, Offset, 1);
       Inc(Offset);
@@ -43,10 +47,12 @@ begin
       Rsc.Read(tile_Set[I].Attribute, Offset, 1);
       Inc(Offset);
     end;
+
     if Start = $15CC3 then begin
       tile_MakeRecolouredCopies($1D, 1, $1C, 3, 2, 1, 4);
       tile_MakeRecolouredCopies($39, 1, $1C, 1, 2, 1, 4);
     end;
+
     tile_UploadToVram;
   end;
 end;
@@ -72,9 +78,11 @@ begin
   g_objects[1].Dx := 0;
   g_objects[1].Dy := 0;
   obj_Count := 1;
+
   lvl_SpawnRate := lvl_SpawnRateTable[game_Level];
   tile_LoadSet(tile_LevelSetOffset[game_Level]);
   map_LoadLevelMap;
+
   case game_Level of
     1: begin
       obj_Spawn(64, 106, 1, 17, 0, 0);
@@ -91,6 +99,7 @@ begin
       obj_Spawn(10, 106, 1, 17, 0, 0);
       g_objects[obj_Count].Persistent := 1;
       g_objects[obj_Count].Aux := 5;
+
       lvl_PlaceItemIfPresent(5, 20, 128, 2);
       lvl_PlaceItemIfPresent(6, 57, 61, 8);
     end;
@@ -99,6 +108,7 @@ begin
       lvl_AddParallaxLayer(45, 10, 4);
       lvl_AddParallaxLayer(88, 20, 4);
       lvl_AddParallaxLayer(90, 10, 4);
+
       lvl_PlaceItemIfPresent(7, 73, 29, 8);
       lvl_PlaceItemIfPresent(8, 131, 100, 8);
       lvl_PlaceItemIfPresent(9, 215, 60, 9);
@@ -113,6 +123,7 @@ begin
       g_objects[obj_Count].Persistent := 1;
       obj_Spawn(134, 96, 1, 6, 10, 0);
       g_objects[obj_Count].Persistent := 1;
+
       lvl_PlaceItemIfPresent(11, 21, 125, 5);
       lvl_PlaceItemIfPresent(12, 47, 125, 8);
       lvl_PlaceItemIfPresent(13, 109, 109, 8);
@@ -131,6 +142,7 @@ begin
       obj_Spawn(210, 80, 1, 13, 11, 0);
       g_objects[obj_Count].Persistent := 1;
       g_objects[obj_Count].BaseY := 144;
+
       lvl_PlaceItemIfPresent(18, 49, 54, 9);
       lvl_PlaceItemIfPresent(19, 87, 22, 8);
       lvl_PlaceItemIfPresent(20, 167, 70, 9);
@@ -141,6 +153,7 @@ begin
       obj_Spawn(115, 80, 1, 13, 11, 0);
       g_objects[obj_Count].Persistent := 1;
       g_objects[obj_Count].BaseY := 144;
+
       lvl_PlaceItemIfPresent(23, 25, 40, 9);
       lvl_PlaceItemIfPresent(24, 55, 38, 8);
       lvl_PlaceItemIfPresent(25, 171, 12, 5);
@@ -182,6 +195,7 @@ begin
     10: begin
       obj_Spawn(85, 80, 1, 15, 17, 0);
       g_objects[obj_Count].Persistent := 1;
+
       lvl_PlaceItemIfPresent(40, 21, 29, 9);
       lvl_PlaceItemIfPresent(41, 103, 45, 8);
       lvl_PlaceItemIfPresent(42, 111, 45, 5);
@@ -197,6 +211,7 @@ begin
       lvl_PlaceItemIfPresent(50, 105, 125, 10);
       lvl_PlaceItemIfPresent(51, 219, 45, 8);
       lvl_PlaceItemIfPresent(52, 263, 93, 9);
+
       obj_Spawn(75, 16, 1, 21, 20, 3);
       g_objects[obj_Count].Persistent := 1;
     end;
@@ -207,9 +222,10 @@ begin
         obj_Spawn(30, 100, 1, 25, 24, 0);
         g_objects[obj_Count].Persistent := 1;
       end;
-        obj_Spawn(40, 106, 1, 17, 0, 0);
-        g_objects[obj_Count].Persistent := 1;
-        g_objects[obj_Count].Aux := 8;
+
+      obj_Spawn(40, 106, 1, 17, 0, 0);
+      g_objects[obj_Count].Persistent := 1;
+      g_objects[obj_Count].Aux := 8;
     end;
     13: begin
       obj_Spawn(56, 16, 1, 18, 18, 3);
@@ -223,6 +239,7 @@ begin
       obj_Spawn(60, 90, 1, 40, 0, 0);
       g_objects[obj_Count].Persistent := 1;
       g_objects[obj_Count].Aux := 11;
+
       lvl_PlaceItemIfPresent(53, 100, 77, 4);
       lvl_PlaceItemIfPresent(54, 178, 93, 10);
       lvl_PlaceItemIfPresent(55, 308, 125, 9);
@@ -236,6 +253,7 @@ begin
       obj_Spawn(287, 106, 1, 40, 0, 0);
       g_objects[obj_Count].Persistent := 1;
       g_objects[obj_Count].Aux := 10;
+
       lvl_PlaceItemIfPresent(58, 65, 45, 8);
       lvl_PlaceItemIfPresent(59, 113, 128, 10);
       lvl_PlaceItemIfPresent(60, 205, 77, 5);
@@ -254,15 +272,16 @@ begin
         obj_Spawn(22, 84, 1, 27, 27, 20);
         g_objects[obj_Count].Persistent := 1;
       end;
-        obj_Spawn(24, 112, 1, 8, 6, 0);
-        g_objects[obj_Count].Persistent := 1;
-        obj_Spawn(25, 102, 1, 8, 6, 0);
-        g_objects[obj_Count].Persistent := 1;
-        obj_Spawn(26, 112, 1, 8, 6, 0);
-        g_objects[obj_Count].Persistent := 1;
-        obj_Spawn(47, 106, 1, 40, 0, 0);
-        g_objects[obj_Count].Persistent := 1;
-        g_objects[obj_Count].Aux := 6;
+
+      obj_Spawn(24, 112, 1, 8, 6, 0);
+      g_objects[obj_Count].Persistent := 1;
+      obj_Spawn(25, 102, 1, 8, 6, 0);
+      g_objects[obj_Count].Persistent := 1;
+      obj_Spawn(26, 112, 1, 8, 6, 0);
+      g_objects[obj_Count].Persistent := 1;
+      obj_Spawn(47, 106, 1, 40, 0, 0);
+      g_objects[obj_Count].Persistent := 1;
+      g_objects[obj_Count].Aux := 6;
     end;
     17: begin
       obj_Spawn(10, 106, 1, 17, 0, 0);
@@ -274,6 +293,7 @@ begin
       obj_Spawn(133, 106, 1, 17, 0, 0);
       g_objects[obj_Count].Persistent := 1;
       g_objects[obj_Count].Aux := 14;
+
       lvl_PlaceItemIfPresent(68, 39, 107, 10);
       lvl_PlaceItemIfPresent(69, 101, 107, 8);
       lvl_PlaceItemIfPresent(70, 123, 43, 10);
@@ -290,6 +310,7 @@ begin
       obj_Spawn(303, 42, 1, 17, 0, 0);
       g_objects[obj_Count].Persistent := 1;
       g_objects[obj_Count].Aux := 18;
+
       lvl_PlaceItemIfPresent(73, 37, 75, 10);
       lvl_PlaceItemIfPresent(74, 79, 59, 1);
       lvl_PlaceItemIfPresent(75, 173, 27, 4);
@@ -304,6 +325,7 @@ begin
       obj_Spawn(61, 58, 1, 17, 0, 0);
       g_objects[obj_Count].Persistent := 1;
       g_objects[obj_Count].Aux := 17;
+
       lvl_PlaceItemIfPresent(79, 7, 30, 3);
       lvl_PlaceItemIfPresent(80, 17, 126, 11);
       lvl_PlaceItemIfPresent(81, 61, 128, 7);
@@ -350,6 +372,7 @@ var
     Inc(RscPos, 2);
     Rsc.Read(Img.Rows, RscPos, 2);
     Inc(RscPos, 2);
+
     GetMem(Img.Data, Img.WidthBytes * Img.Rows * 5);
     Rsc.Read(Img.Data^, RscPos, Img.WidthBytes * Img.Rows * 5);
     Inc(RscPos, Img.WidthBytes * Img.Rows * 5);
@@ -358,9 +381,11 @@ var
 { FUNCTION: EMONKEY 1000:6e30 spr_LoadGraphics }
 begin
   Rsc.Read(hud_DigitFont, 27, 1280);
+
   RscPos := 1307;
   for I := 0 to 5 do
     spr_ReadImage(spr_ProjectileImages[I]);
+
   Sprite := 0;
   repeat
     Rsc.Read(spr_Table[Sprite].FrameCount, RscPos, 1);
@@ -398,28 +423,37 @@ var
 begin
   if snd_Enabled then
     Sound.PlayTune(snd_TuneHighScore, 55, 0);
+
   if Rank < 8 then
     Move(hs_Table[Rank], hs_Table[Rank + 1], (8 - Rank) * 11);
   hs_Table[Rank].Score := game_Score;
+
   Ega.ShowPage(0);
   Ega.SetDrawPage(1);
   Ega.FillRect(2, 16, 25, 175, 10);
+
   vid_DrawText16(3, 1, 1, #$9A#$91#$90#$8B#$90);                         { nikhnasta (you entered) }
   vid_DrawText16(1, 2, 1, #$8D#$89#$80#$89#$99#$84' '#$98#$94#$91#$8C);   { la-sefer ha-si'im (the record book) }
+
   Str(hs_Table[Rank].Score, Text);
   Text := Copy('00000', 1, 5 - Length(Text)) + Text;
   if Length(Text) > 5 then
     Text := Copy(Text, 1, 5);
+
   vid_DrawText16(5, 3, 1, #$8D#$92);                                     { im (with) }
   vid_DrawText16(0, 4, 1, #$9A#$85#$83#$85#$97#$90' ' + Text);              { nekudot (points) }
   vid_DrawText16(5, 7, 1, #$8A#$8E#$99);                                 { shimkha (your name) }
+
   vid_ScrollInPlayfield;
   Ega.SetDrawPage(0);
+
   Text := '      ';
   Pos := 6;
+
   repeat
     vid_DrawText16(3, 8, 2, Text);
     Ega.FillRect(Pos * 2 + 8 - 2, 157, Pos * 2 + 8 - 1, 159, 9);
+
     game_LastKey := Kbd.ReadScan;
     if (game_LastKey = $4B) and (Pos > 1) then
       Dec(Pos)
@@ -437,12 +471,14 @@ begin
     end;
   until Pos = 7;
   hs_Table[Rank].Name := Text;
+
   Assign(hs_File, 'score.dat');
   {$I-} Rewrite(hs_File, 1); {$I+}
   if IOResult = 0 then begin
     BlockWrite(hs_File, hs_Table, 88, Written);
     System.Close(hs_File);
   end;
+
   hs_ShowTable(Rank);
 end;
 
@@ -454,12 +490,14 @@ begin
   for I := 0 to 1 do begin
     Ega.SetDrawPage(I);
     Ega.ShowPage(1 - I);
+
     Ega.FillRect(0, 0, 39, 199, 7);
     Ega.FillRectPx(14, 14, 209, 177, 8);
     Ega.FillRectPx(222, 115, 305, 138, 8);
     Ega.FillRectPx(222, 154, 305, 176, 8);
     Ega.FillRectPx(222, 74, 305, 99, 8);
     Ega.FillRectPx(222, 14, 305, 58, 8);
+
     Ega.FillRect(28, 156, 37, 174, 0);
     Ega.FillRect(28, 117, 37, 136, 0);
     Ega.FillRect(28, 76, 37, 97, 0);
