@@ -342,3 +342,24 @@ def test_cga_unit_matches_cmonkey(tmp_path):
                         "--only", "CGA", "--segment", "CGA"], capture_output=True, text=True, timeout=300)
     assert r.returncode == 0, r.stdout + r.stderr
     assert "-- 12/12 equal" in r.stdout and "cga_UnitInit" in r.stdout, r.stdout
+
+
+def test_cmonkey_entry_maps_annotations(tmp_path):
+    """CMONKEY.PAS ({$DEFINE CGA} + MONKEY.INC) compiles, and its `FUNCTION: CMONKEY` annotations pair with every
+    main-segment routine of symbols/CMONKEY (the 7 CGA-only ones included), all EXACT; exit 3 would mean the
+    annotations came from a source other than the one compiled."""
+    o = tmp_path / "CMONKEY"
+    r = subprocess.run([str(PASBUILD), str(REPO / "src/pascal/CMONKEY.PAS"), "--out", str(o)],
+                       capture_output=True, text=True, timeout=300)
+    assert r.returncode == 0, r.stderr
+    r = subprocess.run([str(TPCMP), str(o / "CMONKEY.EXE"), "--module", "CMONKEY", "--only", "MAIN"],
+                       capture_output=True, text=True, timeout=300)
+    assert r.returncode == 0, r.stdout + r.stderr
+    main = {ln.split()[0]: ln.split()[1] for ln in r.stdout.splitlines() if ln.startswith("1000:")}
+    names = {ln.split(",")[0]: ln.split(",")[1].strip()
+             for ln in (REPO / "symbols/CMONKEY/functions.csv").read_text().splitlines()[1:] if ln.startswith("1000:")}
+    assert set(main) == set(names), set(main) ^ set(names)
+    for n in ("snd_SpeakerSweep", "vid_PackCgaPixels", "vid_ConvertPicture", "tile_ConvertFrame",
+              "spr_ConvertImage", "spr_MaskColours", "hud_ConvertDigitFont"):
+        assert n in main.values(), n
+    assert f"-- {len(names)}/{len(names)} equal, {len(names)} exact" in r.stdout, r.stdout

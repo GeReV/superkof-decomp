@@ -1,10 +1,30 @@
-{ M1: EMONKEY 1000:0000..1518. Part of EMONKEY.PAS (included). }
+{ M1: EMONKEY 1000:0000..1518. Included by MONKEY.INC, shared by EMONKEY.PAS and CMONKEY.PAS ($DEFINE CGA). }
 
 type
+{$IFDEF CGA}
+  TScreen = array[0..65534] of Byte;  { as Ega.TScreen: unit Cga declares no byte view }
+{$ENDIF}
   PByteArr = ^TScreen;  { M1: byte view of a sprite frame's data (Ega.TScreen is 0-based) }
 
 { FUNCTION: EMONKEY 1000:0000 spr_DrawClipped }
+{ FUNCTION: CMONKEY 1000:0000 spr_DrawClipped }
 procedure spr_DrawClipped(var Desc: TImgDesc; var Pos: TPos);
+{$IFDEF CGA}
+var
+  DstX, DstY, Width, Height, Unused: Integer;  { Unused: the fifth word of sub sp,0Ah }
+begin
+  DstX := Pos.X + 2 - game_ScrollX;
+  DstY := Pos.Y + 16;
+  Width := Desc.WidthBytes;
+  Height := Desc.Rows;
+
+  { the CGA build draws a sprite only when its corner is on the playfield: no clipping }
+  if (DstX < 0) or (DstX > $19) or (DstY < 0) or (DstY > $AF) then
+    Exit;
+
+  Cga.PutSpriteMasked(DstX, DstY, Width, Height, Ofs(Desc.Data^), Seg(Desc.Data^));
+end;
+{$ELSE}
 var
   DstX, DstY, SrcX, SrcY, Width, Height, Size: Integer;
 begin
@@ -44,8 +64,10 @@ begin
 
   Ega.PutSpriteMasked(DstX, DstY, SrcX, SrcY, Width, Height, Desc.WidthBytes, Desc.Rows, Desc.Data);
 end;
+{$ENDIF}
 
 { FUNCTION: EMONKEY 1000:0118 obj_MoveXCollide }
+{ FUNCTION: CMONKEY 1000:0078 obj_MoveXCollide }
 procedure obj_MoveXCollide(var Obj: TObject);
 var
   I: Byte;
@@ -76,6 +98,7 @@ begin
 end;
 
 { FUNCTION: EMONKEY 1000:0354 obj_MoveYCollide }
+{ FUNCTION: CMONKEY 1000:02b4 obj_MoveYCollide }
 procedure obj_MoveYCollide(var Obj: TObject);
 var
   BottomEdge: Integer;
@@ -109,6 +132,7 @@ begin
 end;
 
 { FUNCTION: EMONKEY 1000:05dd obj_ProbeGround }
+{ FUNCTION: CMONKEY 1000:053d obj_ProbeGround }
 procedure obj_ProbeGround(var Obj: TObject);
 var
   I: Byte;
@@ -131,6 +155,7 @@ begin
 end;
 
 { FUNCTION: EMONKEY 1000:06ad spr_MakeRecolouredCopy }
+{ FUNCTION: CMONKEY 1000:060d spr_MakeRecolouredCopy }
 procedure spr_MakeRecolouredCopy(SrcSprite, Sel0, Sel1, Sel2, Sel3: Byte; var Dst: TSprite);
 var
   FrameIdx, Plane: Byte;
@@ -165,6 +190,7 @@ begin
     end;
 end;
 
+{$IFNDEF CGA}
 { FUNCTION: EMONKEY 1000:087b vid_ScrollInPlayfield }
 procedure vid_ScrollInPlayfield;
 begin
@@ -234,8 +260,10 @@ begin
   Port[$3CE] := 5;
   Port[$3CF] := 0;
 end;
+{$ENDIF}
 
 { FUNCTION: EMONKEY 1000:0924 game_QuitToDos }
+{ FUNCTION: CMONKEY 1000:07db game_QuitToDos }
 procedure game_QuitToDos;
 var
   Unused: Word;  { never referenced: the original allocates the slot (sub sp,2) }
@@ -248,8 +276,43 @@ begin
   Halt(0);
 end;
 
+{$IFDEF CGA}
+{ FUNCTION: CMONKEY 1000:0809 snd_SpeakerSweep }
+procedure SpeakerSweep(Start, Stop: Word; Step: Integer);
+{ The EGA build has this in unit Ega (ega_SpeakerSweep, far, stack-checked); the CGA build's copy is
+  the main program's, near and unchecked, with the same body. The callers write it unqualified. }
+begin
+  Port[$43] := $B6;
+  Port[$61] := Port[$61] or 3;
+
+  repeat
+    Port[$42] := Lo(Start);
+    Port[$42] := Hi(Start);
+    Start := Start + Step;
+  until ((Start > Stop) and (Step > 0)) or ((Start < Stop) and (Step < 0));
+
+  Port[$61] := Port[$61] and $FE;
+end;
+{$ENDIF}
+
 { FUNCTION: EMONKEY 1000:0958 hud_DrawScore }
+{ FUNCTION: CMONKEY 1000:0860 hud_DrawScore }
 procedure hud_DrawScore;
+{$IFDEF CGA}
+var
+  Digits: string[7];
+  I, Digit: Byte;
+begin
+  Str(game_Score, Digits);
+  Digits := Copy('00000', 1, 5 - Length(Digits)) + Digits;
+
+  for I := 1 to 5 do
+  begin
+    Digit := Ord(Digits[I]) - Ord('0');
+    Cga.PutImage(I * 2 + $1A, $4E, 2, $10, Ofs(hud_DigitFont[Digit]), Seg(hud_DigitFont[Digit]));
+  end;
+end;
+{$ELSE}
 var
   Digits: string[7];
   Page, I, Digit: Byte;
@@ -269,9 +332,22 @@ begin
     end;
   end;
 end;
+{$ENDIF}
 
 { FUNCTION: EMONKEY 1000:0a6b hud_RefillEnergyBar }
+{ FUNCTION: CMONKEY 1000:0914 hud_RefillEnergyBar }
 procedure hud_RefillEnergyBar;
+{$IFDEF CGA}
+var
+  Unused, I: Byte;
+begin
+  for I := 1 to 10 do
+    Cga.PutImage(I + $1B, $76, 1, $10, Ofs(PByteArr(spr_Table[5].Frame[1].Data)^[$20]),
+      Seg(PByteArr(spr_Table[5].Frame[1].Data)^[$20]));
+
+  g_objects[1].Hp := 10;
+end;
+{$ELSE}
 var
   Page, I: Byte;
 begin
@@ -287,9 +363,19 @@ begin
 
   g_objects[1].Hp := 10;
 end;
+{$ENDIF}
 
 { FUNCTION: EMONKEY 1000:0b17 hud_DrainEnergyBar }
+{ FUNCTION: CMONKEY 1000:0958 hud_DrainEnergyBar }
 procedure hud_DrainEnergyBar(Amount: Byte);
+{$IFDEF CGA}
+var
+  Unused: Byte;
+begin
+  Cga.FillRect((g_objects[1].Hp - Amount) * 2 + $38, $75, Amount * 2, $14, 0);
+  Dec(g_objects[1].Hp, Amount);
+end;
+{$ELSE}
 var
   Page: Byte;
 begin
@@ -301,9 +387,18 @@ begin
 
   Dec(g_objects[1].Hp, Amount);
 end;
+{$ENDIF}
 
 { FUNCTION: EMONKEY 1000:0b74 hud_ClearItemBox }
+{ FUNCTION: CMONKEY 1000:0996 hud_ClearItemBox }
 procedure hud_ClearItemBox;
+{$IFDEF CGA}
+var
+  Unused: Byte;
+begin
+  Cga.FillRect($38, $10, $14, $29, 0);
+end;
+{$ELSE}
 var
   Page: Byte;
 begin
@@ -313,9 +408,22 @@ begin
     Ega.FillRect($1C, $10, $25, $38, 0);
   end;
 end;
+{$ENDIF}
 
 { FUNCTION: EMONKEY 1000:0bb3 hud_AddItem }
+{ FUNCTION: CMONKEY 1000:09b6 hud_AddItem }
 procedure hud_AddItem(Frame, Col, Row: Byte);
+{$IFDEF CGA}
+var
+  Unused: Byte;
+begin
+  with spr_Table[$10].Frame[Frame] do
+    Cga.PutImage(Col * 3 + $1D, Row * $13 + $12, WidthBytes, Rows, Ofs(PByteArr(Data)^[WidthBytes * Rows * 2]),
+      Seg(PByteArr(Data)^[WidthBytes * Rows * 2]));
+
+  hud_ItemFlags[Row * 3 + Col] := True;
+end;
+{$ELSE}
 var
   Page: Byte;
 begin
@@ -331,9 +439,20 @@ begin
 
   hud_ItemFlags[Row * 3 + Col] := True;
 end;
+{$ENDIF}
 
 { FUNCTION: EMONKEY 1000:0ccb hud_EraseItemOnPage }
+{ FUNCTION: CMONKEY 1000:0a56 hud_EraseItemOnPage }
 procedure hud_EraseItemOnPage(Col, Row, Page: Byte);
+{$IFDEF CGA}
+var
+  Unused: Byte;
+begin
+  { one screen, no pages: Page is not used, and the flag is cleared every time }
+  Cga.FillRect(Col * 6 + $3A, Row * $13 + $12, 4, $10, 0);
+  hud_ItemFlags[Row * 3 + Col] := False;
+end;
+{$ELSE}
 var
   SavedPage: Byte;
 begin
@@ -345,8 +464,10 @@ begin
   if Page = 1 then
     hud_ItemFlags[Row * 3 + Col] := False;
 end;
+{$ENDIF}
 
 { FUNCTION: EMONKEY 1000:0d56 tile_MakeRecolouredCopies }
+{ FUNCTION: CMONKEY 1000:0aaa tile_MakeRecolouredCopies }
 procedure tile_MakeRecolouredCopies(DstTile, SrcTile, Count, Sel0, Sel1, Sel2, Sel3: Byte);
 var
   Sel: array[0..3] of Byte;
@@ -378,6 +499,7 @@ begin
 end;
 
 { FUNCTION: EMONKEY 1000:0edb obj_Spawn }
+{ FUNCTION: CMONKEY 1000:0c2f obj_Spawn }
 procedure obj_Spawn(X, Y: Integer; Frame, Sprite, Kind, Hp: Byte);
 begin
   Inc(obj_Count);
@@ -407,6 +529,7 @@ begin
 end;
 
 { FUNCTION: EMONKEY 1000:101e lvl_AddParallaxLayer }
+{ FUNCTION: CMONKEY 1000:0d72 lvl_AddParallaxLayer }
 procedure lvl_AddParallaxLayer(BaseX, Y: Integer; Sprite: Byte);
 begin
   Inc(map_ParallaxCount);
@@ -415,6 +538,39 @@ begin
   map_ParallaxLayers[map_ParallaxCount].Sprite := Sprite;
 end;
 
+{ The CGA build emits tile_Draw first, then the two half-tile routines in the opposite order; each fills
+  unit Cga's blit variables and calls its blit (the EGA build's versions copy within video memory). }
+{$IFDEF CGA}
+{ FUNCTION: CMONKEY 1000:0db6 tile_Draw }
+procedure tile_Draw(Col, Y: Word; Tile, Frame: Byte);
+begin
+  Cga.BlitColumn := Col;
+  Cga.BlitY := Y;
+  Cga.BlitSrcOfs := Ofs(tile_Set[Tile].Flat[Frame]);
+  Cga.BlitSrcSeg := Seg(tile_Set[Tile].Flat[Frame]);
+  Cga.DrawTile;
+end;
+
+{ FUNCTION: CMONKEY 1000:0e0c tile_DrawRightHalfAtLeftEdge }
+procedure tile_DrawRightHalfAtLeftEdge(Y: Word; Tile, Frame: Byte);
+begin
+  Cga.BlitColumn := 1;
+  Cga.BlitY := Y;
+  Cga.BlitSrcOfs := Ofs(tile_Set[Tile].Flat[Frame]);
+  Cga.BlitSrcSeg := Seg(tile_Set[Tile].Flat[Frame]);
+  Cga.DrawTileRightHalf;
+end;
+
+{ FUNCTION: CMONKEY 1000:0e62 tile_DrawLeftHalfAtRightEdge }
+procedure tile_DrawLeftHalfAtRightEdge(Y: Word; Tile, Frame: Byte);
+begin
+  Cga.BlitColumn := $19;
+  Cga.BlitY := Y;
+  Cga.BlitSrcOfs := Ofs(tile_Set[Tile].Flat[Frame]);
+  Cga.BlitSrcSeg := Seg(tile_Set[Tile].Flat[Frame]);
+  Cga.DrawTileLeftHalf;
+end;
+{$ELSE}
 { FUNCTION: EMONKEY 1000:1062 tile_DrawLeftHalfAtRightEdge }
 procedure tile_DrawLeftHalfAtRightEdge(Y: Word; Tile, Frame: Byte);
 begin
@@ -617,8 +773,10 @@ begin
         pop     ds
   end;
 end;
+{$ENDIF}
 
 { FUNCTION: EMONKEY 1000:1321 map_PatchLevel8AfterBoss }
+{ FUNCTION: CMONKEY 1000:0eb8 map_PatchLevel8AfterBoss }
 procedure map_PatchLevel8AfterBoss;
 begin
   map_Tiles[16, 6] := $22;
@@ -629,6 +787,7 @@ begin
 end;
 
 { FUNCTION: EMONKEY 1000:133f map_DrawPlayfield }
+{ FUNCTION: CMONKEY 1000:0ed6 map_DrawPlayfield }
 procedure map_DrawPlayfield;
 var
   ScreenCol, ScreenY: Word;
@@ -637,6 +796,7 @@ var
   FirstCol: Integer;
   StartCol, LastRow, AnimFrame: Byte;
 begin
+{$IFNDEF CGA}
   Port[$3C4] := 2;
   Port[$3C5] := $F;
 
@@ -650,6 +810,7 @@ begin
         mov     al, 1
         out     dx, al
   end;
+{$ENDIF}
 
   FirstCol := game_ScrollX div 2;
 
@@ -698,6 +859,8 @@ begin
     Inc(ScreenCol, 2);
   end;
 
+{$IFNDEF CGA}
   Port[$3CE] := 5;
   Port[$3CF] := 0;
+{$ENDIF}
 end;

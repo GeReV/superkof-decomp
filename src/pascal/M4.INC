@@ -1,6 +1,7 @@
-{ M4: EMONKEY 1000:369a..5af7. Part of EMONKEY.PAS (included). }
+{ M4: EMONKEY 1000:369a..5af7. Included by MONKEY.INC, shared by EMONKEY.PAS and CMONKEY.PAS ($DEFINE CGA). }
 
 { FUNCTION: EMONKEY 1000:369a game_PlayRoom }
+{ FUNCTION: CMONKEY 1000:33fd game_PlayRoom }
 procedure game_PlayRoom;
 type
   PObj = ^TObject;
@@ -43,7 +44,9 @@ begin
       Exit;
     end;
 
+{$IFNDEF CGA}
     Ega.SetDrawPage(1 - Ega.DrawPage);
+{$ENDIF}
 
     if p1_InvincibleTimer > 0 then
     begin
@@ -1121,10 +1124,18 @@ begin
         begin
           game_LastKey := Kbd.ReadScan;
 
+{$IFDEF CGA}
+          { the CGA build pauses on P alone and shows help in any state }
+          if game_LastKey = SC_P then
+            game_LastKey := Kbd.ReadScan
+          else if game_LastKey = SC_F1 then
+            game_HelpRequest := 1
+{$ELSE}
           if (game_LastKey = SC_P) and Kbd.KeyDown[SC_CTRL] then
             game_LastKey := Kbd.ReadScan
           else if (game_LastKey = SC_F1) and (g_objects[1].Kind = KIND_PLAYER) then
             game_HelpRequest := 1
+{$ENDIF}
           else if (game_LastKey = SC_Q) and Kbd.KeyDown[SC_CTRL] then
           begin
             if game_Level = 1 then
@@ -1182,6 +1193,23 @@ begin
         spr_DrawClipped(spr_Table[g_objects[0].Sprite].Frame[g_objects[0].Frame], g_objects[0].Pos);
       end;
 
+{$IFDEF CGA}
+    Cga.ShowPlayfield;
+
+    if game_EndCountdown > 0 then
+    begin
+      Dec(game_EndCountdown);
+
+      if game_EndCountdown < 3 then
+      begin
+        scr_ShowVictory;
+        Exit;
+      end;
+    end;
+
+    if game_HelpRequest <> 0 then
+    begin
+{$ELSE}
     if game_ScrollInNext <> 0 then
     begin
       game_ScrollInNext := 0;
@@ -1204,6 +1232,7 @@ begin
 
     if (game_HelpRequest <> 0) and (Ega.DrawPage = 0) then
     begin
+{$ENDIF}
       scr_ShowHelp;
       game_HelpRequest := 0;
     end;

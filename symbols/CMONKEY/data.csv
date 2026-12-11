@@ -32,6 +32,7 @@ address,length,label
 19cb:0196,212,snd_TuneTitle
 19cb:026a,220,snd_TuneHighScore
 19cb:0346,248,snd_TuneVictory
+19cb:043e,128,vid_ColourMaps
 19cb:04be,32,kbd_NoBufferSet
 19cb:04de,118,kbd_CharToScan
 19cb:0554,84,kbd_ScanToAscii
@@ -93,6 +94,7 @@ address,length,label
 19cb:d38f,1,lvl_SpawnRate
 19cb:d391,1,p1_TrailSlot
 19cb:d392,1,game_LoopIndex
+19cb:d393,1,game_LoopIndex2
 19cb:d394,1,game_Level
 19cb:d39a,1,game_HelpRequest
 19cb:d39b,1,game_ScoreChanged
@@ -102,7 +104,9 @@ address,length,label
 19cb:d3a6,85,lvl_PresentFlags
 19cb:d3fc,6,hud_ItemFlags
 19cb:d402,1,game_LastBiosTick
+19cb:d404,32,vid_ColourMap
 19cb:d424,4,vid_PictureBuffer
+19cb:d428,1,p1_CompanionPhase
 19cb:d42a,4,rsc_Buffer
 19cb:d42e,4,rsc_WindowStart
 19cb:d432,128,rsc_File

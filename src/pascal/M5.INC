@@ -1,5 +1,38 @@
-{ M5: EMONKEY 1000:5af8..73d2. Part of EMONKEY.PAS (included). }
+{ M5: EMONKEY 1000:5af8..73d2. Included by MONKEY.INC, shared by EMONKEY.PAS and CMONKEY.PAS ($DEFINE CGA). }
 
+{$IFDEF CGA}
+{ FUNCTION: CMONKEY 1000:5813 tile_ConvertFrame }
+procedure tile_ConvertFrame(var Frame: TTileFrame);
+{ A tile frame's four 32-byte EGA planes, replaced in place by its 64 bytes of CGA pixels (16x16 at 2 bits);
+  the dither phase flips every two bytes, so on every row. }
+var
+  Dst, I: Integer;
+  Plane: array[0..3, 0..31] of Byte;
+  Pixels: Word;
+begin
+  Move(Frame, Plane, $80);
+  Dst := 0;
+
+  for I := 0 to 31 do
+  begin
+    Pixels := vid_PackCgaPixels(Plane[0, I], Plane[1, I], Plane[2, I], Plane[3, I],
+      I div 2 mod 2);
+    Frame[Dst + 1] := Lo(Pixels);
+    Frame[Dst] := Hi(Pixels);
+    Inc(Dst, 2);
+  end;
+end;
+
+{ FUNCTION: CMONKEY 1000:58a9 tile_UploadToVram }
+procedure tile_UploadToVram(var Tile: Byte);
+{ CGA: there is no tile memory to upload to; each frame of the tile is converted to CGA pixels instead. }
+var
+  FrameIdx: Byte;
+begin
+  for FrameIdx := 0 to tile_Set[Tile].FrameCount - 1 do
+    tile_ConvertFrame(tile_Set[Tile].Flat[FrameIdx]);
+end;
+{$ELSE}
 { FUNCTION: EMONKEY 1000:5af8 tile_UploadToVram }
 procedure tile_UploadToVram;
 var
@@ -27,8 +60,10 @@ begin
       VramOfs := Addr;
     end;
 end;
+{$ENDIF}
 
 { FUNCTION: EMONKEY 1000:5bfd tile_LoadSet }
+{ FUNCTION: CMONKEY 1000:590a tile_LoadSet }
 procedure tile_LoadSet(Offset: Longint);
 var
   I: Byte;
@@ -54,9 +89,21 @@ begin
     if Start = $15CC3 then begin
       tile_MakeRecolouredCopies($1D, 1, $1C, 3, 2, 1, 4);
       tile_MakeRecolouredCopies($39, 1, $1C, 1, 2, 1, 4);
+{$IFDEF CGA}
+      vid_ColourMap := vid_ColourMaps[2];
+    end
+    else if Start = $14D1C then
+      vid_ColourMap := vid_ColourMaps[1]
+    else
+      vid_ColourMap := vid_ColourMaps[0];
+
+    for I := 0 to tile_LastIndex do
+      tile_UploadToVram(I);
+{$ELSE}
     end;
 
     tile_UploadToVram;
+{$ENDIF}
   end;
 end;
 
@@ -65,6 +112,7 @@ var
   Unused: Word;   { [bp-2]: allocated, never referenced }
 
   { FUNCTION: EMONKEY 1000:5d5c lvl_PlaceItemIfPresent }
+  { FUNCTION: CMONKEY 1000:5ad5 lvl_PlaceItemIfPresent }
   procedure lvl_PlaceItemIfPresent(ItemId: Byte; X, Y: Integer; Frame: Byte);
   begin
     if lvl_PresentFlags[ItemId] then begin
@@ -75,6 +123,7 @@ var
   end;
 
 { FUNCTION: EMONKEY 1000:5dab lvl_SetupLevel }
+{ FUNCTION: CMONKEY 1000:5b24 lvl_SetupLevel }
 begin
   Sound.Stop;
   map_ParallaxCount := 0;
@@ -349,7 +398,18 @@ begin
 end;
 
 { FUNCTION: EMONKEY 1000:6d02 hud_LoseLife }
+{ FUNCTION: CMONKEY 1000:6a7b hud_LoseLife }
 procedure hud_LoseLife;
+{$IFDEF CGA}
+var
+  Unused: Byte;
+begin
+  Dec(game_Lives);
+
+  if game_Lives > 0 then
+    Cga.FillRect((game_Lives - 1) * 4 + $38, 156, 4, 19, 0);
+end;
+{$ELSE}
 var
   I: Byte;
 begin
@@ -361,6 +421,7 @@ begin
       Ega.FillRect((game_Lives - 1) * 2 + 28, 156, (game_Lives - 1) * 2 + 29, 174, 0);
     end;
 end;
+{$ENDIF}
 
 procedure spr_LoadGraphics;
 var
@@ -370,6 +431,7 @@ var
   Sprite: Byte;
 
   { FUNCTION: EMONKEY 1000:6d5e spr_ReadImage }
+  { FUNCTION: CMONKEY 1000:6ab0 spr_ReadImage }
   procedure spr_ReadImage(var Img: TImgDesc);
   begin
     Rsc.Read(Img.WidthBytes, RscPos, 2);
@@ -383,6 +445,7 @@ var
   end;
 
 { FUNCTION: EMONKEY 1000:6e30 spr_LoadGraphics }
+{ FUNCTION: CMONKEY 1000:6b82 spr_LoadGraphics }
 begin
   Rsc.Read(hud_DigitFont, 27, 1280);
 
@@ -405,6 +468,7 @@ begin
 end;
 
 { FUNCTION: EMONKEY 1000:6f00 hs_LatinToHebrew }
+{ FUNCTION: CMONKEY 1000:6c52 hs_LatinToHebrew }
 function hs_LatinToHebrew(C: Char): Char;
 begin
   if (C >= 'A') and (C <= 'Z') then
@@ -422,9 +486,10 @@ begin
 end;
 
 { FUNCTION: EMONKEY 1000:6fc1 hs_EnterName }
+{ FUNCTION: CMONKEY 1000:6d13 hs_EnterName }
 procedure hs_EnterName(Rank: Byte);
 var
-  Text: string[8];
+  Text: {$IFDEF CGA} string {$ELSE} string[8] {$ENDIF};  { CGA: a full 255-character string }
   Pos: Byte;
   Ch: Char;
   Written: Word;
@@ -437,9 +502,13 @@ begin
 
   hs_Table[Rank].Score := game_Score;
 
+{$IFDEF CGA}
+  Cga.FillRect(4, 16, 48, 160, $55);
+{$ELSE}
   Ega.ShowPage(0);
   Ega.SetDrawPage(1);
   Ega.FillRect(2, 16, 25, 175, 10);
+{$ENDIF}
 
   vid_DrawText16(3, 1, 1, #$9A#$91#$90#$8B#$90);                         { nikhnasta (you entered) }
   vid_DrawText16(1, 2, 1, #$8D#$89#$80#$89#$99#$84' '#$98#$94#$91#$8C);   { la-sefer ha-si'im (the record book) }
@@ -454,15 +523,21 @@ begin
   vid_DrawText16(0, 4, 1, #$9A#$85#$83#$85#$97#$90' ' + Text);              { nekudot (points) }
   vid_DrawText16(5, 7, 1, #$8A#$8E#$99);                                 { shimkha (your name) }
 
+{$IFNDEF CGA}
   vid_ScrollInPlayfield;
   Ega.SetDrawPage(0);
+{$ENDIF}
 
   Text := '      ';
   Pos := 6;
 
   repeat
     vid_DrawText16(3, 8, 2, Text);
+{$IFDEF CGA}
+    Cga.FillRect(Pos * 4 + 16 - 4, 157, 4, 3, $FF);
+{$ELSE}
     Ega.FillRect(Pos * 2 + 8 - 2, 157, Pos * 2 + 8 - 1, 159, 9);
+{$ENDIF}
 
     game_LastKey := Kbd.ReadScan;
 
@@ -496,8 +571,94 @@ begin
   hs_ShowTable(Rank);
 end;
 
+{$IFDEF CGA}
+{ FUNCTION: CMONKEY 1000:6ffe spr_ConvertImage }
+procedure spr_ConvertImage(var Desc: TImgDesc);
+{ A sprite frame (one mask plane, then four colour planes, WidthBytes * Rows bytes each) replaced by its CGA
+  form in a new heap block: the mask with each bit doubled and inverted (1 = draw), then the colour
+  pixels; the dither phase flips on every row. }
+var
+  NewData: Pointer;
+  Unused, B: Byte;
+  Size, I, Dst: Integer;
+  Pixels: Word;
+begin
+  with Desc do
+  begin
+    Size := WidthBytes * Rows;
+    GetMem(NewData, Size * 4);
+    Dst := 0;
+
+    for I := 0 to Size - 1 do
+    begin
+      B := PByteArr(Data)^[I];
+      PByteArr(NewData)^[Dst + 1] := (B and 1) + (B and 1) shl 1 + (B and 2) shl 1 + (B and 2) shl 2 +
+        (B and 4) shl 2 + (B and 4) shl 3 + (B and 8) shl 3 + (B and 8) shl 4;
+      PByteArr(NewData)^[Dst] := (B and $10) shr 4 + (B and $10) shr 3 + (B and $20) shr 3 + (B and $20) shr 2 +
+        (B and $40) shr 2 + (B and $40) shr 1 + (B and $80) shr 1 + (B and $80);
+      PByteArr(NewData)^[Dst] := $FF - PByteArr(NewData)^[Dst];
+      PByteArr(NewData)^[Dst + 1] := $FF - PByteArr(NewData)^[Dst + 1];
+      Inc(Dst, 2);
+    end;
+
+    for I := 0 to Size - 1 do
+    begin
+      Pixels := vid_PackCgaPixels(PByteArr(Data)^[Size + I], PByteArr(Data)^[Size * 2 + I],
+        PByteArr(Data)^[Size * 3 + I], PByteArr(Data)^[Size * 4 + I], I div WidthBytes mod 2);
+      PByteArr(NewData)^[Dst + 1] := Lo(Pixels);
+      PByteArr(NewData)^[Dst] := Hi(Pixels);
+      Inc(Dst, 2);
+    end;
+
+    FreeMem(Data, Size * 5);
+    Data := NewData;
+  end;
+end;
+
+{ FUNCTION: CMONKEY 1000:729b spr_MaskColours }
+procedure spr_MaskColours(var Desc: TImgDesc);
+{ Clears the colour pixels of a converted sprite frame where its mask does not draw. }
+var
+  Size, I: Integer;
+  Mask: Byte;
+begin
+  with Desc do
+  begin
+    Size := WidthBytes * Rows * 2;
+
+    for I := 0 to Size - 1 do
+    begin
+      Mask := $FF - PByteArr(Desc.Data)^[I];
+      PByteArr(Desc.Data)^[Size + I] := PByteArr(Desc.Data)^[Size + I] and Mask;
+    end;
+  end;
+end;
+
+{ FUNCTION: CMONKEY 1000:7322 hud_ConvertDigitFont }
+procedure hud_ConvertDigitFont;
+var
+  I: Byte;
+  Unused: Word;
+begin
+  vid_ColourMap := vid_ColourMaps[2];
+
+  for I := 0 to 9 do
+    tile_ConvertFrame(TTileFrame(hud_DigitFont[I]));
+end;
+{$ENDIF}
+
 { FUNCTION: EMONKEY 1000:72af hud_DrawScreenLayout }
+{ FUNCTION: CMONKEY 1000:7362 hud_DrawScreenLayout }
 procedure hud_DrawScreenLayout;
+{$IFDEF CGA}
+begin
+  Cga.FillRect(0, 0, $50, $C8, $55);
+  Cga.FillRect(3, 12, $4A, $A8, $AA);
+  Cga.FillRect($38, $75, $14, $14, 0);
+  Cga.FillRect($38, $9A, $14, $19, 0);
+  hud_ClearItemBox;
+end;
+{$ELSE}
 var
   I: Byte;
 begin
@@ -518,3 +679,4 @@ begin
     Ega.FillRect(28, 16, 37, 56, 0);
   end;
 end;
+{$ENDIF}

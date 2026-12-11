@@ -1,6 +1,7 @@
-{ M2: EMONKEY 1000:1519..28ce. Part of EMONKEY.PAS (included). }
+{ M2: EMONKEY 1000:1519..28ce. Included by MONKEY.INC, shared by EMONKEY.PAS and CMONKEY.PAS ($DEFINE CGA). }
 
 { FUNCTION: EMONKEY 1000:1519 evt_Beep }
+{ FUNCTION: CMONKEY 1000:108c evt_Beep }
 procedure evt_Beep(Divisor, DurationMs: Word);
 begin
   Port[$43] := $B6;
@@ -12,17 +13,18 @@ begin
 end;
 
 { FUNCTION: EMONKEY 1000:1542 evt_PlaySoundEffect }
+{ FUNCTION: CMONKEY 1000:10b5 evt_PlaySoundEffect }
 procedure evt_PlaySoundEffect(Effect: Byte);
 begin
   if snd_Enabled then
     if not Sound.Playing then
       case Effect of
-        SND_SHOT: Ega.SpeakerSweep(3000, 1000, -2);
-        SND_LAND: Ega.SpeakerSweep(10000, 9000, -1);
-        SND_HIT: Ega.SpeakerSweep(9000, 13000, 4);
-        SND_STOMP: Ega.SpeakerSweep(9000, 13000, 2);
-        SND_DYING: Ega.SpeakerSweep(10, 10000, 100);
-        SND_LOCKED: Ega.SpeakerSweep(1000, 2000, 20);
+        SND_SHOT: SpeakerSweep(3000, 1000, -2);
+        SND_LAND: SpeakerSweep(10000, 9000, -1);
+        SND_HIT: SpeakerSweep(9000, 13000, 4);
+        SND_STOMP: SpeakerSweep(9000, 13000, 2);
+        SND_DYING: SpeakerSweep(10, 10000, 100);
+        SND_LOCKED: SpeakerSweep(1000, 2000, 20);
         SND_EXTRA_LIFE:
           begin
             evt_Beep(4000, 100);
@@ -33,6 +35,7 @@ begin
 end;
 
 { FUNCTION: EMONKEY 1000:1611 evt_QueueSound }
+{ FUNCTION: CMONKEY 1000:1177 evt_QueueSound }
 procedure evt_QueueSound(Event: Byte);
 begin
   if evt_QueueCount < 4 then
@@ -43,6 +46,7 @@ begin
 end;
 
 { FUNCTION: EMONKEY 1000:1631 coll_BuildObjectBlocks }
+{ FUNCTION: CMONKEY 1000:1197 coll_BuildObjectBlocks }
 procedure coll_BuildObjectBlocks;
 var
   I: Byte;
@@ -61,6 +65,7 @@ begin
 end;
 
 { FUNCTION: EMONKEY 1000:1743 coll_AddMapBlocksAround }
+{ FUNCTION: CMONKEY 1000:12a9 coll_AddMapBlocksAround }
 procedure coll_AddMapBlocksAround(ObjIdx: Byte);
 var
   Col, Row, ColMin, RowMin, ColMax, RowMax: Integer;
@@ -99,6 +104,7 @@ begin
 end;
 
 { FUNCTION: EMONKEY 1000:199f coll_FindTouchedEnemyOrItem }
+{ FUNCTION: CMONKEY 1000:1505 coll_FindTouchedEnemyOrItem }
 function coll_FindTouchedEnemyOrItem: Byte;
 var
   I: Byte;
@@ -118,6 +124,7 @@ begin
 end;
 
 { FUNCTION: EMONKEY 1000:1a62 coll_FindDoorAtPlayer }
+{ FUNCTION: CMONKEY 1000:15c8 coll_FindDoorAtPlayer }
 function coll_FindDoorAtPlayer: Byte;
 var
   I: Byte;
@@ -138,6 +145,7 @@ begin
 end;
 
 { FUNCTION: EMONKEY 1000:1b52 p1_DrawCompanion }
+{ FUNCTION: CMONKEY 1000:16b8 p1_DrawCompanion }
 procedure p1_DrawCompanion;
 var
   FrameBase, SpriteIdx: Byte;
@@ -149,12 +157,12 @@ begin
     if (g_objects[1].Frame <= 4) or (g_objects[1].Frame = 9) or (g_objects[1].Frame = 11) then
     begin
       p1_CompanionPos.X := g_objects[1].X - 1;
-      FrameBase := 0;
+      FrameBase := {$IFDEF CGA} 1 {$ELSE} 0 {$ENDIF};
     end
     else
     begin
       p1_CompanionPos.X := g_objects[1].X + 2;
-      FrameBase := 2;
+      FrameBase := {$IFDEF CGA} 3 {$ELSE} 2 {$ENDIF};
     end;
 
     if g_objects[1].Frame = 9 then
@@ -174,16 +182,24 @@ begin
     else
       SpriteIdx := 39;
 
+{$IFDEF CGA}
+    spr_DrawClipped(spr_Table[SpriteIdx].Frame[FrameBase + p1_CompanionPhase], p1_CompanionPos);
+    p1_CompanionPhase := 1 - p1_CompanionPhase;
+{$ELSE}
     spr_DrawClipped(spr_Table[SpriteIdx].Frame[FrameBase + Ega.DrawPage + 1], p1_CompanionPos);
+{$ENDIF}
   end;
 end;
 
 { FUNCTION: EMONKEY 1000:1c24 lvl_EnterDoor }
+{ FUNCTION: CMONKEY 1000:1798 lvl_EnterDoor }
 procedure lvl_EnterDoor(ObjIdx: Byte);
 var
   Step, DoorFrame: Byte;
 begin
+{$IFNDEF CGA}
   Ega.SetDrawPage(1 - Ega.DrawPage);
+{$ENDIF}
 
   for Step := 1 to spr_Table[g_objects[ObjIdx].Sprite].FrameCount + 1 do
   begin
@@ -192,13 +208,20 @@ begin
     if DoorFrame > spr_Table[g_objects[ObjIdx].Sprite].FrameCount then
       Dec(DoorFrame);
 
+{$IFNDEF CGA}
     Ega.SetDrawPage(1 - Ega.DrawPage);
+{$ENDIF}
     map_DrawPlayfield;
     spr_DrawClipped(spr_Table[g_objects[ObjIdx].Sprite].Frame[DoorFrame], g_objects[ObjIdx].Pos);
     spr_DrawClipped(spr_Table[g_objects[1].Sprite].Frame[g_objects[1].Frame], g_objects[1].Pos);
     p1_DrawCompanion;
+{$IFDEF CGA}
+    Delay(200);
+    Cga.ShowPlayfield;
+{$ELSE}
     Ega.ShowPage(Ega.DrawPage);
     Delay(200);
+{$ENDIF}
   end;
 
   if g_objects[ObjIdx].Aux = DOOR_QUIT then
@@ -216,6 +239,7 @@ begin
 end;
 
 { FUNCTION: EMONKEY 1000:1da5 coll_PlayerTouchesDeadly }
+{ FUNCTION: CMONKEY 1000:18f1 coll_PlayerTouchesDeadly }
 function coll_PlayerTouchesDeadly: Boolean;
 var
   I: Byte;
@@ -240,6 +264,7 @@ begin
 end;
 
 { FUNCTION: EMONKEY 1000:1e5b obj_HitAndScore }
+{ FUNCTION: CMONKEY 1000:19a7 obj_HitAndScore }
 procedure obj_HitAndScore(ObjIdx, Dmg: Byte);
 begin
   if g_objects[ObjIdx].Hp > Dmg then
@@ -257,6 +282,7 @@ begin
 end;
 
 { FUNCTION: EMONKEY 1000:1f06 p1_DrainEnergy }
+{ FUNCTION: CMONKEY 1000:1a52 p1_DrainEnergy }
 procedure p1_DrainEnergy(Amount: Byte);
 begin
   if g_objects[1].Hp > Amount then
@@ -266,6 +292,7 @@ begin
 end;
 
 { FUNCTION: EMONKEY 1000:1f25 obj_UpdateProjectiles }
+{ FUNCTION: CMONKEY 1000:1a71 obj_UpdateProjectiles }
 procedure obj_UpdateProjectiles;
 var
   I, Target: Byte;
@@ -284,7 +311,7 @@ begin
       else
         HitRight := 0;
 
-      spr_DrawClipped(spr_ProjectileImages[Image + Ega.DrawPage], Pos);
+      spr_DrawClipped(spr_ProjectileImages[Image {$IFNDEF CGA} + Ega.DrawPage {$ENDIF}], Pos);
 
       Target := obj_Count;
 
@@ -324,6 +351,7 @@ var
   I: Byte;
 
   { FUNCTION: EMONKEY 1000:21f3 spawn_FlyerSprite3 }
+  { FUNCTION: CMONKEY 1000:1d36 spawn_FlyerSprite3 }
   procedure spawn_FlyerSprite3;
   begin
     with g_objects[obj_Count] do
@@ -337,6 +365,7 @@ var
   end;
 
   { FUNCTION: EMONKEY 1000:224d spawn_FlyerSprite2B }
+  { FUNCTION: CMONKEY 1000:1d90 spawn_FlyerSprite2B }
   procedure spawn_FlyerSprite2B;
   begin
     with g_objects[obj_Count] do
@@ -350,6 +379,7 @@ var
   end;
 
   { FUNCTION: EMONKEY 1000:2297 spawn_FlyerSpriteC }
+  { FUNCTION: CMONKEY 1000:1dda spawn_FlyerSpriteC }
   procedure spawn_FlyerSpriteC;
   begin
     with g_objects[obj_Count] do
@@ -363,6 +393,7 @@ var
   end;
 
   { FUNCTION: EMONKEY 1000:22e1 spawn_SlowWalkerSprite2 }
+  { FUNCTION: CMONKEY 1000:1e24 spawn_SlowWalkerSprite2 }
   procedure spawn_SlowWalkerSprite2;
   begin
     with g_objects[obj_Count] do
@@ -375,6 +406,7 @@ var
   end;
 
   { FUNCTION: EMONKEY 1000:2323 spawn_FastWalker }
+  { FUNCTION: CMONKEY 1000:1e66 spawn_FastWalker }
   procedure spawn_FastWalker;
   begin
     with g_objects[obj_Count] do
@@ -387,6 +419,7 @@ var
   end;
 
   { FUNCTION: EMONKEY 1000:2365 spawn_SlowWalkerSprite7 }
+  { FUNCTION: CMONKEY 1000:1ea8 spawn_SlowWalkerSprite7 }
   procedure spawn_SlowWalkerSprite7;
   begin
     with g_objects[obj_Count] do
@@ -399,6 +432,7 @@ var
   end;
 
   { FUNCTION: EMONKEY 1000:23b7 spawn_SlowWalkerSprite21 }
+  { FUNCTION: CMONKEY 1000:1efa spawn_SlowWalkerSprite21 }
   procedure spawn_SlowWalkerSprite21;
   begin
     with g_objects[obj_Count] do
@@ -411,6 +445,7 @@ var
   end;
 
   { FUNCTION: EMONKEY 1000:23f9 spawn_ChaseHopper }
+  { FUNCTION: CMONKEY 1000:1f3c spawn_ChaseHopper }
   procedure spawn_ChaseHopper;
   var
     Unused: Byte;  { never referenced: the original's frame has 2 bytes more (sub sp,6 at 23fc) }
@@ -425,6 +460,7 @@ var
   end;
 
   { FUNCTION: EMONKEY 1000:243b spawn_BouncingBall }
+  { FUNCTION: CMONKEY 1000:1f7e spawn_BouncingBall }
   procedure spawn_BouncingBall(Variant: Byte);
   begin
     with g_objects[obj_Count] do
@@ -440,6 +476,7 @@ var
   end;
 
   { FUNCTION: EMONKEY 1000:24c5 spawn_Hopper }
+  { FUNCTION: CMONKEY 1000:2008 spawn_Hopper }
   procedure spawn_Hopper;
   begin
     with g_objects[obj_Count] do
@@ -453,6 +490,7 @@ var
   end;
 
   { FUNCTION: EMONKEY 1000:251f spawn_Bomber }
+  { FUNCTION: CMONKEY 1000:2062 spawn_Bomber }
   procedure spawn_Bomber(Variant: Byte);
   begin
     with g_objects[obj_Count] do
@@ -466,6 +504,7 @@ var
   end;
 
   { FUNCTION: EMONKEY 1000:2575 spawn_HomingFlyer }
+  { FUNCTION: CMONKEY 1000:20b8 spawn_HomingFlyer }
   procedure spawn_HomingFlyer;
   begin
     with g_objects[obj_Count] do
@@ -478,6 +517,7 @@ var
   end;
 
 { FUNCTION: EMONKEY 1000:25b7 obj_TrySpawnRandomEnemy }
+{ FUNCTION: CMONKEY 1000:20fa obj_TrySpawnRandomEnemy }
 begin
   if lvl_SpawnRate <> 100 then
     if Random(lvl_SpawnRate) = 0 then

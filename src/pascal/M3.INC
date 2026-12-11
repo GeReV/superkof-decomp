@@ -1,6 +1,7 @@
-{ M3: EMONKEY 1000:28cf..3699. Part of EMONKEY.PAS (included). }
+{ M3: EMONKEY 1000:28cf..3699. Included by MONKEY.INC, shared by EMONKEY.PAS and CMONKEY.PAS ($DEFINE CGA). }
 
 { FUNCTION: EMONKEY 1000:28cf map_LoadLevelMap }
+{ FUNCTION: CMONKEY 1000:2412 map_LoadLevelMap }
 procedure map_LoadLevelMap;
 var
   Unused: Word;                         { never referenced: SUB SP,2 }
@@ -10,8 +11,74 @@ begin
   Rsc.Read(map_Tiles, map_LevelMapOffset[game_Level] + 2, 10 * lvl_MapWidth);
 end;
 
+{$IFDEF CGA}
+{ FUNCTION: CMONKEY 1000:247b vid_PackCgaPixels }
+function vid_PackCgaPixels(P0, P1, P2, P3: Word; Phase: Byte): Word;
+{ Eight pixels of one EGA picture byte, given as its four plane bytes, as one CGA word (four 2-bit pixels
+  per byte, high byte first on screen). Each pixel's 4-bit colour picks a CGA value from vid_ColourMap;
+  Phase and its opposite alternate along the row, so two neighbouring pixels can dither a colour. }
+var
+  Other: Byte;
+begin
+  P1 := P1 shl 1;
+  P2 := P2 shl 2;
+  P3 := P3 shl 3;
+  Other := 1 - Phase;
+
+  vid_PackCgaPixels :=
+    (vid_ColourMap[((P0 and $01) + (P1 and $02) + (P2 and $04) + (P3 and $08)), Phase] and 3) +
+    (vid_ColourMap[((P0 and $02) + (P1 and $04) + (P2 and $08) + (P3 and $10)) shr 1, Other] and 3) shl 2 +
+    (vid_ColourMap[((P0 and $04) + (P1 and $08) + (P2 and $10) + (P3 and $20)) shr 2, Phase] and 3) shl 4 +
+    (vid_ColourMap[((P0 and $08) + (P1 and $10) + (P2 and $20) + (P3 and $40)) shr 3, Other] and 3) shl 6 +
+    (vid_ColourMap[((P0 and $10) + (P1 and $20) + (P2 and $40) + (P3 and $80)) shr 4, Phase] and 3) shl 8 +
+    (vid_ColourMap[((P0 and $20) + (P1 and $40) + (P2 and $80) + (P3 and $100)) shr 5, Other] and 3) shl 10 +
+    (vid_ColourMap[((P0 and $40) + (P1 and $80) + (P2 and $100) + (P3 and $200)) shr 6, Phase] and 3) shl 12 +
+    (vid_ColourMap[((P0 and $80) + (P1 and $100) + (P2 and $200) + (P3 and $400)) shr 7, Other] and 3) shl 14;
+end;
+
+{ FUNCTION: CMONKEY 1000:26e1 vid_ConvertPicture }
+procedure vid_ConvertPicture(var Picture: Pointer);
+{ Replaces a 24x160-byte, four-plane EGA picture (planes $F00 bytes apart) by its CGA conversion, $3C00
+  bytes, in a new heap block; the dither phase flips every 24 source bytes, so on every row. }
+var
+  Converted: Pointer;
+  Unused: Word;
+  I, Dst: Integer;
+  Pixels: Word;
+begin
+  GetMem(Converted, $3C00);
+  Dst := 0;
+
+  for I := 0 to $EFF do
+  begin
+    Pixels := vid_PackCgaPixels(PByteArr(Picture)^[I], PByteArr(Picture)^[I + $F00], PByteArr(Picture)^[I + $1E00],
+      PByteArr(Picture)^[I + $2D00], I div 24 mod 2);
+    PByteArr(Converted)^[Dst + 1] := Lo(Pixels);
+    PByteArr(Converted)^[Dst] := Hi(Pixels);
+    Inc(Dst, 2);
+  end;
+
+  FreeMem(Picture, $3C00);
+  Picture := Converted;
+end;
+{$ENDIF}
+
 { FUNCTION: EMONKEY 1000:2938 scr_DrawMapTrail }
+{ FUNCTION: CMONKEY 1000:27bd scr_DrawMapTrail }
 procedure scr_DrawMapTrail;
+{$IFDEF CGA}
+var
+  I: Byte;
+begin
+  for I := 2 to game_Level do
+    with spr_Table[31].Frame[scr_MapTrail[I, 3]] do
+      Cga.PutImage(scr_MapTrail[I, 1], scr_MapTrail[I, 2], WidthBytes, Rows,
+        Ofs(PByteArr(Data)^[WidthBytes * Rows * 2]), Seg(PByteArr(Data)^[WidthBytes * Rows * 2]));
+
+  Delay(300);
+  Kbd.Flush;
+end;
+{$ELSE}
 var
   I: Byte;
 begin
@@ -21,19 +88,27 @@ begin
     with spr_Table[31].Frame[scr_MapTrail[I, 3]] do
       Ega.PutSpriteMasked(scr_MapTrail[I, 1], scr_MapTrail[I, 2], 0, 0, WidthBytes, Rows, WidthBytes, Rows, Data);
 end;
+{$ENDIF}
 
 { FUNCTION: EMONKEY 1000:29ea scr_LoadPicture }
+{ FUNCTION: CMONKEY 1000:288a scr_LoadPicture }
 procedure scr_LoadPicture(Offset: Longint);
 begin
   if scr_CachedPicture <> Offset then
   begin
     Rsc.Read(vid_PictureBuffer^, Offset, $3C00);
+{$IFDEF CGA}
+    vid_ConvertPicture(vid_PictureBuffer);
+{$ENDIF}
     scr_CachedPicture := Offset;
   end;
 end;
 
 procedure attract_RunTitleLoop;
 var
+{$IFDEF CGA}
+  Unused: Word;                         { CGA: SUB SP,5Ch; never referenced }
+{$ENDIF}
   { One 90-byte frame block (SUB SP,5Ah at 2dcb): R[1..4] indexed from -63h+9k (2af1), the movers from
     -36h+9k with k = 0..2 (2bb6), so they are two arrays of one record; TP does not fold N + 5. }
   Scene: record
@@ -44,9 +119,12 @@ var
   end;
 
   { FUNCTION: EMONKEY 1000:2a24 attract_DrawSceneFrame }
+  { FUNCTION: CMONKEY 1000:28cc attract_DrawSceneFrame }
   procedure attract_DrawSceneFrame(WalkerCount, Selected: Byte);
   begin
+{$IFNDEF CGA}
     Ega.SetDrawPage(1 - Ega.DrawPage);
+{$ENDIF}
 
     repeat
     until Abs(Mem[$40:$6C] - game_LastBiosTick) >= 2;
@@ -58,8 +136,12 @@ var
     g_objects[1].Frame := Scene.Walkers[1].Frame;
     g_objects[1].Sprite := Scene.Walkers[1].Sprite;
 
+{$IFDEF CGA}
+    Cga.PutPicture(Ofs(vid_PictureBuffer^), Seg(vid_PictureBuffer^));
+{$ELSE}
     Ega.PutPlanes(2, 16, 0, 0, 24, 160, 24, 160, vid_PictureBuffer^, TScreen(vid_PictureBuffer^)[$F00],
       TScreen(vid_PictureBuffer^)[$1E00], TScreen(vid_PictureBuffer^)[$2D00]);
+{$ENDIF}
 
     while WalkerCount > 0 do
     begin
@@ -150,10 +232,15 @@ var
         end;
       end;
 
+{$IFDEF CGA}
+    Cga.ShowPlayfield;
+{$ELSE}
     Ega.ShowPage(Ega.DrawPage);
+{$ENDIF}
   end;
 
   { FUNCTION: EMONKEY 1000:2d58 attract_StepWalkerLeft }
+  { FUNCTION: CMONKEY 1000:2bb2 attract_StepWalkerLeft }
   procedure attract_StepWalkerLeft;
   begin
     if Scene.Walkers[2].Frame = 1 then
@@ -179,13 +266,20 @@ var
   end;
 
 { FUNCTION: EMONKEY 1000:2dc8 attract_RunTitleLoop }
+{ FUNCTION: CMONKEY 1000:2c22 attract_RunTitleLoop }
 begin
+{$IFDEF CGA}
+  vid_ColourMap := vid_ColourMaps[0];
+  scr_LoadPicture($21E30);
+  Cga.SetPalette(1);
+{$ELSE}
   Ega.SetDrawPage(1);
   Ega.ShowPage(0);
   scr_LoadPicture($21E30);
   Ega.PutPlanes(2, 16, 0, 0, 24, 160, 24, 160, vid_PictureBuffer^, TScreen(vid_PictureBuffer^)[$F00],
     TScreen(vid_PictureBuffer^)[$1E00], TScreen(vid_PictureBuffer^)[$2D00]);
   vid_ScrollInPlayfield;
+{$ENDIF}
 
   Kbd.Flush;
   game_ScrollX := 0;
@@ -370,7 +464,23 @@ begin
 end;
 
 { FUNCTION: EMONKEY 1000:318b scr_ShowPictureWaitKey }
+{ FUNCTION: CMONKEY 1000:2fa6 scr_ShowPictureWaitKey }
 procedure scr_ShowPictureWaitKey(Offset: Longint; ShowTrail: Boolean);
+{$IFDEF CGA}
+var
+  Unused: Word;                         { never referenced: SUB SP,2 }
+begin
+  scr_LoadPicture(Offset);
+  Cga.SetPalette(0);
+  Cga.PutImage(2, 16, 24, 160, Ofs(vid_PictureBuffer^), Seg(vid_PictureBuffer^));
+  Kbd.Flush;
+
+  if ShowTrail then
+    scr_DrawMapTrail;
+
+  game_LastKey := Kbd.ReadScan;
+end;
+{$ELSE}
 var
   Unused: Word;                         { never referenced: SUB SP,2 }
 begin
@@ -388,17 +498,45 @@ begin
 
   game_LastKey := Kbd.ReadScan;
 end;
+{$ENDIF}
 
 { FUNCTION: EMONKEY 1000:3210 scr_ShowHelp }
+{ FUNCTION: CMONKEY 1000:2ff6 scr_ShowHelp }
 procedure scr_ShowHelp;
+{$IFDEF CGA}
+begin
+  vid_ColourMap := vid_ColourMaps[3];
+  scr_ShowPictureWaitKey($1A630, False);
+  game_ScrollInNext := 1;
+
+  { back to the palette of the level's tile set }
+  if (tile_CachedOffset = $108E4) or (tile_CachedOffset = $14D1C) or (tile_CachedOffset = $15CC3) then
+    Cga.SetPalette(1)
+  else
+    Cga.SetPalette(0);
+end;
+{$ELSE}
 begin
   scr_ShowPictureWaitKey($1A630, False);
   game_ScrollInNext := 1;
   Ega.SetDrawPage(0);
 end;
+{$ENDIF}
 
 { FUNCTION: EMONKEY 1000:3230 scr_ShowVictory }
+{ FUNCTION: CMONKEY 1000:3060 scr_ShowVictory }
 procedure scr_ShowVictory;
+{$IFDEF CGA}
+begin
+  vid_ColourMap := vid_ColourMaps[0];
+
+  if snd_Enabled then
+    Sound.PlayTune(snd_TuneVictory, 62, 0);
+
+  scr_ShowPictureWaitKey($25A30, False);
+  game_Level := 1;
+end;
+{$ELSE}
 begin
   if snd_Enabled then
     Sound.PlayTune(snd_TuneVictory, 62, 0);
@@ -407,8 +545,10 @@ begin
   game_Level := 1;
   Ega.SetDrawPage(0);
 end;
+{$ENDIF}
 
 { FUNCTION: EMONKEY 1000:32a8 vid_DrawText16 }
+{ FUNCTION: CMONKEY 1000:30e3 vid_DrawText16 }
 procedure vid_DrawText16(Col, Row, FontSet: Byte; Text: string);
 var
   I, Glyph: Byte;
@@ -418,8 +558,12 @@ begin
     if Text[I] in ['0'..'9'] then
     begin
       Glyph := Ord(Text[I]) - Ord('0');
+{$IFDEF CGA}
+      Cga.PutImage(Col * 2 + 2, Row * 16 + 16, 2, 16, Ofs(hud_DigitFont[Glyph]), Seg(hud_DigitFont[Glyph]));
+{$ELSE}
       Ega.PutPlanes(Col * 2 + 2, Row * 16 + 16, 0, 0, 2, 16, 2, 16, hud_DigitFont[Glyph, 1],
         hud_DigitFont[Glyph, 2], hud_DigitFont[Glyph, 3], hud_DigitFont[Glyph, 4]);
+{$ENDIF}
     end
     else
     begin
@@ -428,8 +572,12 @@ begin
       else
         Glyph := 0;
 
+{$IFDEF CGA}
+      Cga.PutImage(Col * 2 + 2, Row * 16 + 16, 2, 16, Ofs(tile_Set[Glyph]), Seg(tile_Set[Glyph]));
+{$ELSE}
       Ega.PutPlanes(Col * 2 + 2, Row * 16 + 16, 0, 0, 2, 16, 2, 16, tile_Set[Glyph].Frame[0, 0],
         tile_Set[Glyph].Frame[0, 1], tile_Set[Glyph].Frame[0, 2], tile_Set[Glyph].Frame[0, 3]);
+{$ENDIF}
     end;
 
     Inc(Col);
@@ -437,15 +585,20 @@ begin
 end;
 
 { FUNCTION: EMONKEY 1000:347c hs_ShowTable }
+{ FUNCTION: CMONKEY 1000:323e hs_ShowTable }
 procedure hs_ShowTable(Highlight: Byte);
 var
   I: Byte;
   Line: string[14];
   Score: Longint;
 begin
+{$IFDEF CGA}
+  Cga.FillRect(4, 16, 48, 160, $AA);
+{$ELSE}
   Ega.SetDrawPage(1);
   Ega.ShowPage(0);
   Ega.FillRect(2, 16, 25, 175, 10);
+{$ENDIF}
 
   vid_DrawText16(0, 0, 0, ' '#$8D#$89#$80#$89#$99#$84' '#$98#$94#$91' ');  { " ספר השיאים " }
 
@@ -462,12 +615,26 @@ begin
     vid_DrawText16(0, I + 1, 2 - Ord(I <> Highlight), Line);
   end;
 
+{$IFNDEF CGA}
   vid_ScrollInPlayfield;
+{$ENDIF}
   game_LastKey := Kbd.ReadScan;
 end;
 
 { FUNCTION: EMONKEY 1000:35c3 hud_SetLives }
+{ FUNCTION: CMONKEY 1000:3374 hud_SetLives }
 procedure hud_SetLives(Lives: Byte);
+{$IFDEF CGA}
+var
+  I, Unused: Byte;
+begin
+  for I := 0 to Lives - 2 do
+    Cga.PutImage(I * 2 + 28, 156, 2, 19, Ofs(TScreen(spr_Table[1].Frame[1].Data^)[$4C]),
+      Seg(TScreen(spr_Table[1].Frame[1].Data^)[$4C]));
+
+  game_Lives := Lives;
+end;
+{$ELSE}
 var
   I, Pass: Byte;
 begin
@@ -483,8 +650,10 @@ begin
 
   game_Lives := Lives;
 end;
+{$ENDIF}
 
 { FUNCTION: EMONKEY 1000:366c p1_ResetFollowerTrail }
+{ FUNCTION: CMONKEY 1000:33cf p1_ResetFollowerTrail }
 procedure p1_ResetFollowerTrail;
 begin
   p1_TrailSlot := 1;

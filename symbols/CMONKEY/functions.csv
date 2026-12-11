@@ -5,7 +5,7 @@ entry,name
 1000:053d,obj_ProbeGround
 1000:060d,spr_MakeRecolouredCopy
 1000:07db,game_QuitToDos
-1000:0809,main_0809
+1000:0809,snd_SpeakerSweep
 1000:0860,hud_DrawScore
 1000:0914,hud_RefillEnergyBar
 1000:0958,hud_DrainEnergyBar
@@ -47,8 +47,8 @@ entry,name
 1000:20b8,spawn_HomingFlyer
 1000:20fa,obj_TrySpawnRandomEnemy
 1000:2412,map_LoadLevelMap
-1000:247b,main_247b
-1000:26e1,main_26e1
+1000:247b,vid_PackCgaPixels
+1000:26e1,vid_ConvertPicture
 1000:27bd,scr_DrawMapTrail
 1000:288a,scr_LoadPicture
 1000:28cc,attract_DrawSceneFrame
@@ -62,7 +62,7 @@ entry,name
 1000:3374,hud_SetLives
 1000:33cf,p1_ResetFollowerTrail
 1000:33fd,game_PlayRoom
-1000:5813,main_5813
+1000:5813,tile_ConvertFrame
 1000:58a9,tile_UploadToVram
 1000:590a,tile_LoadSet
 1000:5ad5,lvl_PlaceItemIfPresent
@@ -72,9 +72,9 @@ entry,name
 1000:6b82,spr_LoadGraphics
 1000:6c52,hs_LatinToHebrew
 1000:6d13,hs_EnterName
-1000:6ffe,main_6ffe
-1000:729b,main_729b
-1000:7322,main_7322
+1000:6ffe,spr_ConvertImage
+1000:729b,spr_MaskColours
+1000:7322,hud_ConvertDigitFont
 1000:7362,hud_DrawScreenLayout
 1000:73d1,entry
 1792:0025,rsc_Open
