@@ -75,10 +75,12 @@ make check      # build, then require it byte-identical to orig/EMONKEY.EXE
 make compare    # build, then compare routine by routine (below)
 make test       # the test suite
 make resources  # decode orig/MONKEY.RSC into build/resources/
+make run        # build, then play it in DOSBox-X (from build/run/, so orig/ is never written to)
 make clean      # remove build/
 ```
 
-`make` rebuilds when a file in `src/pascal` changes. Underneath, `scripts/pasbuild FILE.PAS` builds any
+`make` rebuilds when a file in `src/pascal` changes. `make run` copies `MONKEY.RSC` and, once, `SCORE.DAT` beside the
+built EXE, so high scores persist between runs; pass extra DOSBox-X options with `DOSBOX_ARGS='...'`. Underneath, `scripts/pasbuild FILE.PAS` builds any
 program of `src/pascal`, the harnesses included.
 
 ### Comparing with the original
