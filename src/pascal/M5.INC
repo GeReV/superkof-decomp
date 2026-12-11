@@ -67,9 +67,9 @@ var
   { FUNCTION: EMONKEY 1000:5d5c lvl_PlaceItemIfPresent }
   procedure lvl_PlaceItemIfPresent(ItemId: Byte; X, Y: Integer; Frame: Byte);
   begin
-    if lvl_PresentFlags[ItemId] <> 0 then begin
+    if lvl_PresentFlags[ItemId] then begin
       obj_Spawn(X, Y, Frame, $10, KIND_ITEM, 1);
-      g_objects[obj_Count].Persistent := 1;
+      g_objects[obj_Count].Persistent := True;
       g_objects[obj_Count].Aux := ItemId;
     end;
   end;
@@ -89,18 +89,18 @@ begin
   case game_Level of
     1: begin
       obj_Spawn(64, 106, 1, 17, 0, 0);
-      g_objects[obj_Count].Persistent := 1;
+      g_objects[obj_Count].Persistent := True;
       g_objects[obj_Count].Aux := 1;
       obj_Spawn(78, 106, 1, 17, 0, 0);
-      g_objects[obj_Count].Persistent := 1;
+      g_objects[obj_Count].Persistent := True;
       g_objects[obj_Count].Aux := 3;
       obj_Spawn(94, 106, 1, 17, 0, 0);
-      g_objects[obj_Count].Persistent := 1;
+      g_objects[obj_Count].Persistent := True;
       g_objects[obj_Count].Aux := 4;
     end;
     2: begin
       obj_Spawn(10, 106, 1, 17, 0, 0);
-      g_objects[obj_Count].Persistent := 1;
+      g_objects[obj_Count].Persistent := True;
       g_objects[obj_Count].Aux := 5;
 
       lvl_PlaceItemIfPresent(5, 20, 128, 2);
@@ -119,13 +119,13 @@ begin
     end;
     4: begin
       obj_Spawn(30, 80, 1, 6, 10, 0);
-      g_objects[obj_Count].Persistent := 1;
+      g_objects[obj_Count].Persistent := True;
       obj_Spawn(132, 96, 1, 6, 10, 0);
-      g_objects[obj_Count].Persistent := 1;
+      g_objects[obj_Count].Persistent := True;
       obj_Spawn(133, 96, 1, 6, 10, 0);
-      g_objects[obj_Count].Persistent := 1;
+      g_objects[obj_Count].Persistent := True;
       obj_Spawn(134, 96, 1, 6, 10, 0);
-      g_objects[obj_Count].Persistent := 1;
+      g_objects[obj_Count].Persistent := True;
 
       lvl_PlaceItemIfPresent(11, 21, 125, 5);
       lvl_PlaceItemIfPresent(12, 47, 125, 8);
@@ -137,13 +137,13 @@ begin
     end;
     5: begin
       obj_Spawn(200, 80, 1, 13, 11, 0);
-      g_objects[obj_Count].Persistent := 1;
+      g_objects[obj_Count].Persistent := True;
       g_objects[obj_Count].BaseY := 144;
       obj_Spawn(205, 80, 1, 13, 11, 0);
-      g_objects[obj_Count].Persistent := 1;
+      g_objects[obj_Count].Persistent := True;
       g_objects[obj_Count].BaseY := 144;
       obj_Spawn(210, 80, 1, 13, 11, 0);
-      g_objects[obj_Count].Persistent := 1;
+      g_objects[obj_Count].Persistent := True;
       g_objects[obj_Count].BaseY := 144;
 
       lvl_PlaceItemIfPresent(18, 49, 54, 9);
@@ -154,7 +154,7 @@ begin
     end;
     6: begin
       obj_Spawn(115, 80, 1, 13, 11, 0);
-      g_objects[obj_Count].Persistent := 1;
+      g_objects[obj_Count].Persistent := True;
       g_objects[obj_Count].BaseY := 144;
 
       lvl_PlaceItemIfPresent(23, 25, 40, 9);
@@ -173,17 +173,17 @@ begin
       lvl_PlaceItemIfPresent(34, 300, 13, 9);
     end;
     8: begin
-      if lvl_PresentFlags[1] <> 0 then begin
+      if lvl_PresentFlags[1] then begin
         obj_Spawn(30, 100, 1, 22, 21, 10);
-        g_objects[obj_Count].Persistent := 1;
+        g_objects[obj_Count].Persistent := True;
         obj_Spawn(30, 100, 1, 23, 22, 0);
-        g_objects[obj_Count].Persistent := 1;
+        g_objects[obj_Count].Persistent := True;
         obj_Spawn(30, 100, 1, 23, 22, 0);
-        g_objects[obj_Count].Persistent := 1;
+        g_objects[obj_Count].Persistent := True;
         obj_Spawn(30, 100, 1, 23, 22, 0);
-        g_objects[obj_Count].Persistent := 1;
+        g_objects[obj_Count].Persistent := True;
         obj_Spawn(30, 100, 1, 23, 22, 0);
-        g_objects[obj_Count].Persistent := 1;
+        g_objects[obj_Count].Persistent := True;
       end
       else
         map_PatchLevel8AfterBoss;
@@ -197,7 +197,7 @@ begin
     end;
     10: begin
       obj_Spawn(85, 80, 1, 15, 17, 0);
-      g_objects[obj_Count].Persistent := 1;
+      g_objects[obj_Count].Persistent := True;
 
       lvl_PlaceItemIfPresent(40, 21, 29, 9);
       lvl_PlaceItemIfPresent(41, 103, 45, 8);
@@ -216,31 +216,31 @@ begin
       lvl_PlaceItemIfPresent(52, 263, 93, 9);
 
       obj_Spawn(75, 16, 1, 21, 20, 3);
-      g_objects[obj_Count].Persistent := 1;
+      g_objects[obj_Count].Persistent := True;
     end;
     12: begin
-      if lvl_PresentFlags[2] <> 0 then begin
+      if lvl_PresentFlags[2] then begin
         obj_Spawn(30, 85, 1, 24, 23, 15);
-        g_objects[obj_Count].Persistent := 1;
+        g_objects[obj_Count].Persistent := True;
         obj_Spawn(30, 100, 1, 25, 24, 0);
-        g_objects[obj_Count].Persistent := 1;
+        g_objects[obj_Count].Persistent := True;
       end;
 
       obj_Spawn(40, 106, 1, 17, 0, 0);
-      g_objects[obj_Count].Persistent := 1;
+      g_objects[obj_Count].Persistent := True;
       g_objects[obj_Count].Aux := 8;
     end;
     13: begin
       obj_Spawn(56, 16, 1, 18, 18, 3);
-      g_objects[obj_Count].Persistent := 1;
+      g_objects[obj_Count].Persistent := True;
       obj_Spawn(60, 16, 1, 18, 18, 3);
-      g_objects[obj_Count].Persistent := 1;
+      g_objects[obj_Count].Persistent := True;
       obj_Spawn(64, 16, 1, 18, 18, 3);
-      g_objects[obj_Count].Persistent := 1;
+      g_objects[obj_Count].Persistent := True;
       obj_Spawn(78, 16, 1, 21, 20, 3);
-      g_objects[obj_Count].Persistent := 1;
+      g_objects[obj_Count].Persistent := True;
       obj_Spawn(60, 90, 1, 40, 0, 0);
-      g_objects[obj_Count].Persistent := 1;
+      g_objects[obj_Count].Persistent := True;
       g_objects[obj_Count].Aux := 11;
 
       lvl_PlaceItemIfPresent(53, 100, 77, 4);
@@ -251,10 +251,10 @@ begin
     end;
     14: begin
       obj_Spawn(25, 106, 1, 40, 0, 0);
-      g_objects[obj_Count].Persistent := 1;
+      g_objects[obj_Count].Persistent := True;
       g_objects[obj_Count].Aux := 9;
       obj_Spawn(287, 106, 1, 40, 0, 0);
-      g_objects[obj_Count].Persistent := 1;
+      g_objects[obj_Count].Persistent := True;
       g_objects[obj_Count].Aux := 10;
 
       lvl_PlaceItemIfPresent(58, 65, 45, 8);
@@ -271,30 +271,30 @@ begin
       lvl_PlaceItemIfPresent(67, 256, 107, 8);
     end;
     16: begin
-      if lvl_PresentFlags[3] <> 0 then begin
+      if lvl_PresentFlags[3] then begin
         obj_Spawn(22, 84, 1, 27, 27, 20);
-        g_objects[obj_Count].Persistent := 1;
+        g_objects[obj_Count].Persistent := True;
       end;
 
       obj_Spawn(24, 112, 1, 8, 6, 0);
-      g_objects[obj_Count].Persistent := 1;
+      g_objects[obj_Count].Persistent := True;
       obj_Spawn(25, 102, 1, 8, 6, 0);
-      g_objects[obj_Count].Persistent := 1;
+      g_objects[obj_Count].Persistent := True;
       obj_Spawn(26, 112, 1, 8, 6, 0);
-      g_objects[obj_Count].Persistent := 1;
+      g_objects[obj_Count].Persistent := True;
       obj_Spawn(47, 106, 1, 40, 0, 0);
-      g_objects[obj_Count].Persistent := 1;
+      g_objects[obj_Count].Persistent := True;
       g_objects[obj_Count].Aux := 6;
     end;
     17: begin
       obj_Spawn(10, 106, 1, 17, 0, 0);
-      g_objects[obj_Count].Persistent := 1;
+      g_objects[obj_Count].Persistent := True;
       g_objects[obj_Count].Aux := 7;
       obj_Spawn(77, 106, 1, 17, 0, 0);
-      g_objects[obj_Count].Persistent := 1;
+      g_objects[obj_Count].Persistent := True;
       g_objects[obj_Count].Aux := 12;
       obj_Spawn(133, 106, 1, 17, 0, 0);
-      g_objects[obj_Count].Persistent := 1;
+      g_objects[obj_Count].Persistent := True;
       g_objects[obj_Count].Aux := 14;
 
       lvl_PlaceItemIfPresent(68, 39, 107, 10);
@@ -305,13 +305,13 @@ begin
     end;
     18: begin
       obj_Spawn(153, 122, 1, 17, 0, 0);
-      g_objects[obj_Count].Persistent := 1;
+      g_objects[obj_Count].Persistent := True;
       g_objects[obj_Count].Aux := 15;
       obj_Spawn(303, 122, 1, 17, 0, 0);
-      g_objects[obj_Count].Persistent := 1;
+      g_objects[obj_Count].Persistent := True;
       g_objects[obj_Count].Aux := 16;
       obj_Spawn(303, 42, 1, 17, 0, 0);
-      g_objects[obj_Count].Persistent := 1;
+      g_objects[obj_Count].Persistent := True;
       g_objects[obj_Count].Aux := 18;
 
       lvl_PlaceItemIfPresent(73, 37, 75, 10);
@@ -323,10 +323,10 @@ begin
     end;
     19: begin
       obj_Spawn(9, 122, 1, 17, 0, 0);
-      g_objects[obj_Count].Persistent := 1;
+      g_objects[obj_Count].Persistent := True;
       g_objects[obj_Count].Aux := 13;
       obj_Spawn(61, 58, 1, 17, 0, 0);
-      g_objects[obj_Count].Persistent := 1;
+      g_objects[obj_Count].Persistent := True;
       g_objects[obj_Count].Aux := 17;
 
       lvl_PlaceItemIfPresent(79, 7, 30, 3);
@@ -337,11 +337,11 @@ begin
       lvl_PlaceItemIfPresent(84, 113, 128, 8);
     end;
     20: begin
-      if lvl_PresentFlags[4] <> 0 then begin
+      if lvl_PresentFlags[4] then begin
         obj_Spawn(65, 83, 1, 26, 26, 25);
-        g_objects[obj_Count].Persistent := 1;
+        g_objects[obj_Count].Persistent := True;
         obj_Spawn(15, 122, 1, 17, 0, 0);
-        g_objects[obj_Count].Persistent := 1;
+        g_objects[obj_Count].Persistent := True;
         g_objects[obj_Count].Aux := 19;
       end;
     end;

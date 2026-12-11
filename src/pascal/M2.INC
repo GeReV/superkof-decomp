@@ -144,30 +144,30 @@ var
 begin
   if g_objects[1].Frame <> 13 then
   begin
-    p1_CompanionPos[2] := g_objects[1].Y;
+    p1_CompanionPos.Y := g_objects[1].Y;
 
     if (g_objects[1].Frame <= 4) or (g_objects[1].Frame = 9) or (g_objects[1].Frame = 11) then
     begin
-      p1_CompanionPos[1] := g_objects[1].X - 1;
+      p1_CompanionPos.X := g_objects[1].X - 1;
       FrameBase := 0;
     end
     else
     begin
-      p1_CompanionPos[1] := g_objects[1].X + 2;
+      p1_CompanionPos.X := g_objects[1].X + 2;
       FrameBase := 2;
     end;
 
     if g_objects[1].Frame = 9 then
-      Dec(p1_CompanionPos[2])
+      Dec(p1_CompanionPos.Y)
     else if g_objects[1].Frame = 10 then
     begin
-      Inc(p1_CompanionPos[1], 2);
-      Dec(p1_CompanionPos[2]);
+      Inc(p1_CompanionPos.X, 2);
+      Dec(p1_CompanionPos.Y);
     end
     else if (g_objects[1].Frame = 4) or (g_objects[1].Frame = 8) then
-      Dec(p1_CompanionPos[2], 3)
+      Dec(p1_CompanionPos.Y, 3)
     else if (g_objects[1].Frame = 11) or (g_objects[1].Frame = 12) then
-      Inc(p1_CompanionPos[2], 10);
+      Inc(p1_CompanionPos.Y, 10);
 
     if g_objects[1].Sprite = 1 then
       SpriteIdx := 32
@@ -194,8 +194,8 @@ begin
 
     Ega.SetDrawPage(1 - Ega.DrawPage);
     map_DrawPlayfield;
-    spr_DrawClipped(spr_Table[g_objects[ObjIdx].Sprite].Frame[DoorFrame], PPos(@g_objects[ObjIdx])^);
-    spr_DrawClipped(spr_Table[g_objects[1].Sprite].Frame[g_objects[1].Frame], PPos(@g_objects[1])^);
+    spr_DrawClipped(spr_Table[g_objects[ObjIdx].Sprite].Frame[DoorFrame], g_objects[ObjIdx].Pos);
+    spr_DrawClipped(spr_Table[g_objects[1].Sprite].Frame[g_objects[1].Frame], g_objects[1].Pos);
     p1_DrawCompanion;
     Ega.ShowPage(Ega.DrawPage);
     Delay(200);
@@ -284,14 +284,15 @@ begin
       else
         HitRight := 0;
 
-      spr_DrawClipped(spr_ProjectileImages[Image + Ega.DrawPage], PPos(@X)^);
+      spr_DrawClipped(spr_ProjectileImages[Image + Ega.DrawPage], Pos);
 
       Target := obj_Count;
 
       while (Target > 1) and
-        ((g_objects[Target].Kind = 4) or (g_objects[Target].Kind = 5) or (g_objects[Target].Kind = 1) or
+        ((g_objects[Target].Kind = KIND_DYING) or (g_objects[Target].Kind = KIND_PLAYER_DEAD) or
+         (g_objects[Target].Kind = KIND_ITEM) or
          (g_objects[Target].X > HitRight + X) or (g_objects[Target].Y > Y + 11) or
-         (g_objects[Target].Kind = 15) or (g_objects[Target].Kind = 0) or
+         (g_objects[Target].Kind = KIND_BOMB) or (g_objects[Target].Kind = KIND_DOOR) or
          (g_objects[Target].X + spr_Table[g_objects[Target].Sprite].Frame[g_objects[Target].Frame].WidthBytes - 1
            < HitLeft + X) or
          (g_objects[Target].Y + spr_Table[g_objects[Target].Sprite].Frame[g_objects[Target].Frame].Rows - 1 < Y)) do
@@ -491,7 +492,7 @@ begin
           Frame := 1;
           X := Random(2) * 28 + (game_ScrollX - 4);
           Y := Random(140);
-          Persistent := 0;
+          Persistent := False;
 
           case game_Level of
             2..4:

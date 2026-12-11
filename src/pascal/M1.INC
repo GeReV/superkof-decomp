@@ -8,8 +8,8 @@ procedure spr_DrawClipped(var Desc: TImgDesc; var Pos: TPos);
 var
   DstX, DstY, SrcX, SrcY, Width, Height, Size: Integer;
 begin
-  DstX := Pos[1] + 2 - game_ScrollX;
-  DstY := Pos[2] + 16;
+  DstX := Pos.X + 2 - game_ScrollX;
+  DstY := Pos.Y + 16;
   SrcX := 0;
   SrcY := 0;
   Width := Desc.WidthBytes;
@@ -263,7 +263,7 @@ begin
 
     for I := 1 to 5 do
     begin
-      Digit := Ord(Digits[I]) - $30;
+      Digit := Ord(Digits[I]) - Ord('0');
       Ega.PutPlanes(I * 2 + $1A, $4E, 0, 0, 2, $10, 2, $10,
         hud_DigitFont[Digit, 1], hud_DigitFont[Digit, 2], hud_DigitFont[Digit, 3], hud_DigitFont[Digit, 4]);
     end;
@@ -329,7 +329,7 @@ begin
         PByteArr(Data)^[WidthBytes * Rows * 3], PByteArr(Data)^[WidthBytes * Rows * 4], Data^);
   end;
 
-  hud_ItemFlags[Row * 3 + Col] := 1;
+  hud_ItemFlags[Row * 3 + Col] := True;
 end;
 
 { FUNCTION: EMONKEY 1000:0ccb hud_EraseItemOnPage }
@@ -343,7 +343,7 @@ begin
   Ega.SetDrawPage(Ega.DrawPage);
 
   if Page = 1 then
-    hud_ItemFlags[Row * 3 + Col] := 0;
+    hud_ItemFlags[Row * 3 + Col] := False;
 end;
 
 { FUNCTION: EMONKEY 1000:0d56 tile_MakeRecolouredCopies }
@@ -387,7 +387,7 @@ begin
   g_objects[obj_Count].Sprite := Sprite;
   g_objects[obj_Count].Hp := Hp;
   g_objects[obj_Count].Kind := Kind;
-  g_objects[obj_Count].Persistent := 0;
+  g_objects[obj_Count].Persistent := False;
 
   case g_objects[obj_Count].Kind of
     KIND_BOSS_L8_SEGMENT, KIND_BOSS_L8, KIND_BOSS_L20, KIND_BOSS_L12_RIDER, KIND_BOSS_L12, KIND_BOSS_L16,

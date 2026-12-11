@@ -25,8 +25,7 @@ const
   KIND_BOUNCING_FLYER = 28;
 
 type
-  TPos = array[1..2] of Integer;          { x, y }
-  PPos = ^TPos;                           { passes a whole record as a TPos (1ce9, 1d12, 1f9d) }
+  TPos = record X, Y: Integer; end;
 
   TImgDesc = record                       { one sprite frame: 4 planes interleaved }
     Data: Pointer;
@@ -52,15 +51,19 @@ type
     X, Y: Integer;
   end;
 
-  TParallax = record
-    X, Y, BaseX: Integer;
-    Sprite: Byte;
+  TParallax = record                     { Pos: passed as a TPos to spr_DrawClipped }
+    case Byte of
+      0: (X, Y, BaseX: Integer;
+          Sprite: Byte);
+      1: (Pos: TPos);
   end;
 
-  TShot = record
-    X, Y: Integer;
-    Image: Byte;
-    Dy, Dx: ShortInt;
+  TShot = record                         { Pos: passed as a TPos to spr_DrawClipped }
+    case Byte of
+      0: (X, Y: Integer;
+          Image: Byte;
+          Dy, Dx: ShortInt);
+      1: (Pos: TPos);
   end;
 
   TBlock = record
@@ -78,13 +81,16 @@ type
     Score: Longint;
   end;
 
-  TObject = record                        { 19 bytes; docs/decisions/EMONKEY.TObject-fields.csv }
-    X, Y: Integer;
-    Aux, Hp, GroundBlock, Sprite, Frame: Byte;
-    SavedDx, SavedDy, Dx, Dy: ShortInt;
-    BaseY: Integer;
-    Kind: ShortInt;                       { KIND_*; signed: obj_KindPoints[Kind] is CBW (1e9d) }
-    Persistent, CollClass, GroundClass: Byte;
+  TObject = record                        { 19 bytes; Pos: passed as a TPos to spr_DrawClipped }
+    case Byte of
+      0: (X, Y: Integer;
+          Aux, Hp, GroundBlock, Sprite, Frame: Byte;
+          SavedDx, SavedDy, Dx, Dy: ShortInt;
+          BaseY: Integer;
+          Kind: ShortInt;                 { KIND_*; signed: obj_KindPoints[Kind] is CBW (1e9d) }
+          Persistent: Boolean;
+          CollClass, GroundClass: Byte);
+      1: (Pos: TPos);
   end;
 
   TSceneActor = record                   { attract scene; Pos: passed as TPos to spr_DrawClipped (2b4e) }
@@ -309,9 +315,9 @@ var
   { GLOBAL: EMONKEY 1a0e:d5cc game_NextLifeScore }
   game_NextLifeScore: Longint;
   { GLOBAL: EMONKEY 1a0e:d5d0 lvl_PresentFlags }
-  lvl_PresentFlags: array[1..85] of Byte;
+  lvl_PresentFlags: array[1..85] of Boolean;
   { GLOBAL: EMONKEY 1a0e:d626 hud_ItemFlags }
-  hud_ItemFlags: array[0..5] of Byte;
+  hud_ItemFlags: array[0..5] of Boolean;
   { GLOBAL: EMONKEY 1a0e:d62c game_LastBiosTick }
   game_LastBiosTick: Byte;
   { GLOBAL: EMONKEY 1a0e:d62e vid_PictureBuffer }
@@ -464,8 +470,8 @@ begin
         game_EntryMode := 2;
 
         hud_SetLives(6);
-        FillChar(lvl_PresentFlags, 85, 1);
-        FillChar(hud_ItemFlags, 6, 0);
+        FillChar(lvl_PresentFlags, 85, True);
+        FillChar(hud_ItemFlags, 6, False);
         hud_ClearItemBox;
         game_FollowerOn := False;
         p1_SuperJumpTimer := 0;

@@ -417,7 +417,7 @@ begin
   begin
     if Text[I] in ['0'..'9'] then
     begin
-      Glyph := Ord(Text[I]) - $30;
+      Glyph := Ord(Text[I]) - Ord('0');
       Ega.PutPlanes(Col * 2 + 2, Row * 16 + 16, 0, 0, 2, 16, 2, 16, hud_DigitFont[Glyph, 1],
         hud_DigitFont[Glyph, 2], hud_DigitFont[Glyph, 3], hud_DigitFont[Glyph, 4]);
     end

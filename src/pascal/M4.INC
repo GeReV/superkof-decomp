@@ -3,7 +3,6 @@
 { FUNCTION: EMONKEY 1000:369a game_PlayRoom }
 procedure game_PlayRoom;
 type
-  PPos = ^TPos;
   PObj = ^TObject;
 var
   J: Byte;
@@ -92,8 +91,8 @@ begin
 
     for game_LoopIndex := 2 to obj_Count do
       with g_objects[game_LoopIndex] do
-        if Kind = 0 then
-          spr_DrawClipped(spr_Table[Sprite].Frame[Frame], PPos(@X)^);
+        if Kind = KIND_DOOR then
+          spr_DrawClipped(spr_Table[Sprite].Frame[Frame], Pos);
 
     obj_UpdateProjectiles;
 
@@ -101,7 +100,7 @@ begin
       with map_ParallaxLayers[game_LoopIndex] do
       begin
         X := BaseX + Round((1 - 1 / spr_Table[Sprite].FrameCount) * game_ScrollX);
-        spr_DrawClipped(spr_Table[Sprite].Frame[game_ScrollX mod spr_Table[Sprite].FrameCount + 1], PPos(@X)^);
+        spr_DrawClipped(spr_Table[Sprite].Frame[game_ScrollX mod spr_Table[Sprite].FrameCount + 1], Pos);
       end;
 
     coll_Blocks[1].Left := g_objects[1].X;
@@ -118,11 +117,11 @@ begin
         else
           coll_BlockCount := 1;
 
-        if (Y > $A5) and (Kind <> 20) then
+        if (Y > $A5) and (Kind <> KIND_BOUNCING_BLOB) then
         begin
           if game_LoopIndex = 1 then
           begin
-            if g_objects[1].Kind = 2 then
+            if g_objects[1].Kind = KIND_PLAYER then
             begin
               g_objects[1].Hp := 0;
               game_EntryMode := 3;
@@ -137,7 +136,7 @@ begin
         end
         else
           case Kind of
-            4:
+            KIND_DYING:
               begin
                 if (Aux <> 255) or (game_FrameCounter mod 2 = 0) then
                   Inc(Frame);
@@ -150,7 +149,7 @@ begin
 
                 evt_QueueSound(4);
               end;
-            5:
+            KIND_PLAYER_DEAD:
               begin
                 Dec(Y, 4);
 
@@ -160,13 +159,13 @@ begin
                   Exit;
                 end;
               end;
-            1:
+            KIND_ITEM:
               if Hp = 0 then
               begin
                 g_objects[game_LoopIndex] := g_objects[obj_Count];
                 Dec(obj_Count);
               end;
-            2:
+            KIND_PLAYER:
               if Hp = 0 then
               begin
                 Frame := 13;
@@ -253,17 +252,17 @@ begin
                 begin
                   Dy := -9 - Ord(p1_SuperJumpTimer > 0) * 2;
 
-                  if (g_objects[GroundBlock + 1].Kind <> 1) and (g_objects[GroundBlock + 1].Hp > 0) then
+                  if (g_objects[GroundBlock + 1].Kind <> KIND_ITEM) and (g_objects[GroundBlock + 1].Hp > 0) then
                     obj_HitAndScore(GroundBlock + 1, 2);
 
                   evt_QueueSound(3);
                 end;
 
-                if Kbd.KeyDown[50] and (hud_ItemFlags[2] <> 0) then
+                if Kbd.KeyDown[50] and hud_ItemFlags[2] then
                 begin
                   for J := 2 to obj_Count do
-                    if (g_objects[J].Kind <> 4) and (g_objects[J].Kind <> 5) and (g_objects[J].Kind <> 1) and
-                      (g_objects[J].Kind <> 0) then
+                    if (g_objects[J].Kind <> KIND_DYING) and (g_objects[J].Kind <> KIND_PLAYER_DEAD) and
+                      (g_objects[J].Kind <> KIND_ITEM) and (g_objects[J].Kind <> KIND_DOOR) then
                       obj_HitAndScore(J, 4);
 
                   hud_EraseItemOnPage(2, 0, 0);
@@ -285,8 +284,8 @@ begin
                       Sound.PlayTune(snd_TuneTitle, 53, 0);
                   end
                   else if Aux > 0 then
-                    if ((g_objects[Aux].Aux <> 18) or (hud_ItemFlags[5] <> 0)) and
-                      ((g_objects[Aux].Aux <> 16) or (hud_ItemFlags[4] <> 0)) then
+                    if ((g_objects[Aux].Aux <> 18) or hud_ItemFlags[5]) and
+                      ((g_objects[Aux].Aux <> 16) or hud_ItemFlags[4]) then
                     begin
                       lvl_EnterDoor(Aux);
                       Exit;
@@ -295,7 +294,7 @@ begin
                       evt_QueueSound(5);
                 end;
 
-                if (Kbd.KeyDown[57] or Kbd.KeyDown[76]) and (hud_ItemFlags[0] <> 0) and (obj_ProjectileCount < 5) then
+                if (Kbd.KeyDown[57] or Kbd.KeyDown[76]) and hud_ItemFlags[0] and (obj_ProjectileCount < 5) then
                 begin
                   if Frame <= 4 then
                     Frame := 9
@@ -346,7 +345,7 @@ begin
                   Aux := coll_FindTouchedEnemyOrItem;
 
                   if Aux > 0 then
-                    if g_objects[Aux].Kind = 1 then
+                    if g_objects[Aux].Kind = KIND_ITEM then
                     begin
                       g_objects[Aux].Hp := 0;
 
@@ -392,7 +391,7 @@ begin
                       end;
 
                       if (g_objects[Aux].Frame <> 1) and (g_objects[Aux].Frame <> 3) then
-                        lvl_PresentFlags[g_objects[Aux].Aux] := 0;
+                        lvl_PresentFlags[g_objects[Aux].Aux] := False;
 
                       if g_objects[Aux].Frame >= 8 then
                         game_ScoreChanged := 1;
@@ -406,7 +405,7 @@ begin
                     end;
                 end;
               end;
-            9:
+            KIND_CHASE_HOPPER:
               if Hp = 0 then
               begin
                 Frame := 7;
@@ -466,7 +465,7 @@ begin
                 else
                   Frame := 6;
               end;
-            8:
+            KIND_SLOW_WALKER:
               if Hp = 0 then
               begin
                 Frame := 5;
@@ -510,7 +509,7 @@ begin
                 if Dy <> 0 then
                   obj_MoveYCollide(PObj(@X)^);
               end;
-            16:
+            KIND_FAST_WALKER:
               if Hp = 0 then
               begin
                 Frame := 5;
@@ -556,7 +555,7 @@ begin
 
                 obj_MoveXCollide(PObj(@X)^);
               end;
-            17:
+            KIND_PATROLLER:
               begin
                 coll_AddMapBlocksAround(game_LoopIndex);
 
@@ -581,7 +580,7 @@ begin
                 if Dx = 0 then
                   Dx := -SavedDx;
               end;
-            12:
+            KIND_BOUNCING_BALL:
               begin
                 Hp := 1;
 
@@ -617,7 +616,7 @@ begin
                 if (Dx = 0) and (Dy <> 0) then
                   Dx := -SavedDx;
               end;
-            13:
+            KIND_HOPPER:
               if Hp = 0 then
               begin
                 Frame := 2;
@@ -644,7 +643,7 @@ begin
                   Aux := 0;
                 end;
               end;
-            21:
+            KIND_BOSS_L8:
               if Hp = 0 then
               begin
                 Frame := 3;
@@ -657,7 +656,7 @@ begin
                 end;
 
                 map_PatchLevel8AfterBoss;
-                lvl_PresentFlags[1] := 0;
+                lvl_PresentFlags[1] := False;
               end
               else
               begin
@@ -687,12 +686,12 @@ begin
                 if (GroundClass = 1) or (GroundClass = 4) then
                   Dy := -12;
               end;
-            22:
+            KIND_BOSS_L8_SEGMENT:
               begin
                 X := g_objects[game_LoopIndex - 1].X;
                 Y := g_objects[game_LoopIndex - 1].Y;
               end;
-            25:
+            KIND_FUSE:
               if Aux = 0 then
               begin
                 Frame := 2;
@@ -700,10 +699,10 @@ begin
               end
               else
                 Dec(Aux);
-            23:
+            KIND_BOSS_L12:
               if Hp = 0 then
               begin
-                lvl_PresentFlags[2] := 0;
+                lvl_PresentFlags[2] := False;
                 Aux := 255;
                 Frame := 3;
                 Kind := 4;
@@ -745,7 +744,7 @@ begin
                 if Hp < 7 then
                   Sprite := 37;
               end;
-            7:
+            KIND_HOMING_MISSILE:
               if (X < 42) or (Hp = 0) then
               begin
                 g_objects[game_LoopIndex] := g_objects[obj_Count];
@@ -767,13 +766,13 @@ begin
                 if Frame < 5 then
                   Inc(Frame);
               end;
-            26:
+            KIND_BOSS_L20:
               if Hp = 0 then
               begin
                 Frame := 5;
                 Kind := 4;
                 X := 65;
-                lvl_PresentFlags[4] := 0;
+                lvl_PresentFlags[4] := False;
                 Aux := 255;
                 game_EndCountdown := 20;
               end
@@ -826,11 +825,11 @@ begin
 
                 Y := Y + Dy;
               end;
-            27:
+            KIND_BOSS_L16:
               if Hp = 0 then
               begin
                 Frame := 4;
-                lvl_PresentFlags[3] := 0;
+                lvl_PresentFlags[3] := False;
                 Aux := 255;
                 Kind := 4;
               end
@@ -853,7 +852,7 @@ begin
                   g_objects[obj_Count].Dx := -1;
                 end;
               end;
-            14:
+            KIND_BOMBER:
               if Aux > 0 then
               begin
                 Dec(Aux);
@@ -905,15 +904,15 @@ begin
                   end;
                 end;
               end;
-            24:
-              if g_objects[2].Kind = 4 then
+            KIND_BOSS_L12_RIDER:
+              if g_objects[2].Kind = KIND_DYING then
               begin
                 g_objects[game_LoopIndex] := g_objects[obj_Count];
                 Dec(obj_Count);
               end
               else
                 Y := g_objects[2].Y + 17 + g_objects[2].Dy;
-            19:
+            KIND_HOMING_FLYER:
               if Hp = 0 then
               begin
                 Frame := 3;
@@ -931,7 +930,7 @@ begin
                 else
                   Frame := 1;
               end;
-            20:
+            KIND_BOUNCING_BLOB:
               begin
                 Inc(Frame);
 
@@ -948,7 +947,7 @@ begin
 
                 obj_MoveYCollide(PObj(@X)^);
               end;
-            18:
+            KIND_CEILING_DROPPER:
               if Aux > 0 then
               begin
                 Dec(Aux);
@@ -980,7 +979,7 @@ begin
                   Kind := 4;
                 end;
               end;
-            15:
+            KIND_BOMB:
               begin
                 coll_AddMapBlocksAround(game_LoopIndex);
                 obj_MoveYCollide(PObj(@X)^);
@@ -991,7 +990,7 @@ begin
                   Dec(obj_Count);
                 end;
               end;
-            11:
+            KIND_GROWING_FIXTURE:
               begin
                 if Frame > 1 then
                 begin
@@ -1006,7 +1005,7 @@ begin
 
                 Y := BaseY - spr_Table[Sprite].Frame[Frame].Rows;
               end;
-            10:
+            KIND_PING_PONG_FIXTURE:
               if Frame = 2 then
               begin
                 if Aux = 1 then
@@ -1025,7 +1024,7 @@ begin
                   Frame := 2;
                   Aux := 0;
                 end;
-            28:
+            KIND_BOUNCING_FLYER:
               if Hp = 0 then
               begin
                 Frame := 7;
@@ -1092,7 +1091,7 @@ begin
               end;
           end;
 
-        if (game_LoopIndex > 1) and (Persistent = 0) and
+        if (game_LoopIndex > 1) and (not Persistent) and
           ((game_ScrollX - X > 5) or (X - game_ScrollX - 23 > 5)) then
         begin
           g_objects[game_LoopIndex] := g_objects[obj_Count];
@@ -1105,8 +1104,8 @@ begin
           else if (g_objects[1].Frame = 11) or (g_objects[1].Frame = 12) then
             Dec(g_objects[1].Y, 10);
 
-        if (game_LoopIndex <= obj_Count) and (Kind <> 0) then
-          spr_DrawClipped(spr_Table[Sprite].Frame[Frame], PPos(@X)^);
+        if (game_LoopIndex <= obj_Count) and (Kind <> KIND_DOOR) then
+          spr_DrawClipped(spr_Table[Sprite].Frame[Frame], Pos);
 
         if game_LoopIndex = 1 then
           p1_DrawCompanion;
@@ -1123,7 +1122,7 @@ begin
 
           if (game_LastKey = 25) and Kbd.KeyDown[29] then
             game_LastKey := Kbd.ReadScan
-          else if (game_LastKey = 59) and (g_objects[1].Kind = 2) then
+          else if (game_LastKey = 59) and (g_objects[1].Kind = KIND_PLAYER) then
             game_HelpRequest := 1
           else if (game_LastKey = 16) and Kbd.KeyDown[29] then
           begin
@@ -1148,7 +1147,7 @@ begin
       end;
 
     with p1_TrailSlots[p1_TrailSlot] do
-      if game_FollowerOn and (g_objects[1].Kind = 2) then
+      if game_FollowerOn and (g_objects[1].Kind = KIND_PLAYER) then
       begin
         if (g_objects[1].X <> X) or (g_objects[1].Y <> Y) or (g_objects[0].Frame = 3) or (g_objects[0].Frame = 6) then
         begin
@@ -1179,7 +1178,7 @@ begin
           p1_TrailSlots[p1_TrailSlot].Frame := g_objects[1].Frame;
         end;
 
-        spr_DrawClipped(spr_Table[g_objects[0].Sprite].Frame[g_objects[0].Frame], PPos(@g_objects[0])^);
+        spr_DrawClipped(spr_Table[g_objects[0].Sprite].Frame[g_objects[0].Frame], g_objects[0].Pos);
       end;
 
     if game_ScrollInNext <> 0 then
@@ -1226,7 +1225,7 @@ begin
 
     evt_QueueCount := 0;
 
-    if g_objects[1].Kind = 2 then
+    if g_objects[1].Kind = KIND_PLAYER then
       obj_TrySpawnRandomEnemy;
   until False;
 end;
