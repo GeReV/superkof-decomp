@@ -60,7 +60,8 @@ discarded.
   door:
   - id 3 shows the high-score board (`hs_ShowTable`);
   - id 4 quits (`lvl_EnterDoor`, then `game_QuitToDos`);
-  - doors 0x10 and 0x12 need the first and second key (`hud_ItemFlags[4]`, `[5]`), otherwise they play the
+  - door 0x10 needs the key and door 0x12 the monkey (`DOOR_NEEDS_KEY`, `DOOR_NEEDS_MONKEY`: the HUD slots
+    `SLOT_KEY` and `SLOT_MONKEY`), otherwise they play the
     "locked" sound;
   - any other door plays the door animation (`lvl_EnterDoor`) and moves to the target in the 20-entry warp table
     `map_WarpTable` (level, x, y). Entry 5 leads to level 1.
@@ -73,7 +74,7 @@ discarded.
 - **Lives** (`game_Lives`): 6 at the start of a game. A life is lost when the player's energy (`Hp`, a 10-segment
   bar) reaches 0, or when the player falls below y 0xa5. Enemy contact costs half the enemy's hp plus 1; a hazard
   tile drains the whole bar. An extra life comes each time the score passes `game_NextLifeScore` (10000, then
-  +10000 each time), up to 6. One item (id 4) gives a life when the bar is already full.
+  +10000 each time), up to 6. The potion (`ITEM_POTION`) refills the bar, or gives a life when the bar is already full.
 - **The lobby is safe** (an argument over the data): its random-spawn rate is off, `lvl_SetupLevel` places only
   its three doors (ids 1, 3, 4: "start the journey", "high scores", "quit"), its map has no hazard tiles, and its
   walls and floor are closed, so there is no pit.
@@ -96,7 +97,7 @@ discarded.
     (for the player, a death); then a dispatch on the object's kind to one of 26 behaviours; then a common tail
     that culls non-persistent objects outside the window, draws the object (the player with its companion,
     `p1_DrawCompanion`) and **polls the keyboard**.
-12. **Follower** (object 0) trails the player two steps behind once an item (id 7) has set `game_FollowerOn`.
+12. **Follower** (object 0) trails the player two steps behind once the monkey item (`ITEM_MONKEY`) has set `game_FollowerOn`.
 13. **Show** the page (`ega_ShowPage`), or scroll the playfield in after a room start or the help screen
     (`vid_ScrollInPlayfield`).
 14. **End-game countdown** (`game_EndCountdown`).
@@ -112,8 +113,8 @@ discarded.
 | Left / Right | walk |
 | Up | jump from the ground (dy −9, or −11 with super jump); holding it while rising jumps higher |
 | Down | use a door, standing on the ground |
-| Space / keypad 5 | fire sideways / upward (needs the weapon; at most 5 shots on screen) |
-| M | smart bomb: 4 damage to every live enemy (needs the smart-bomb item) |
+| Space / keypad 5 | fire sideways / upward (needs the fireball item; at most 5 shots on screen) |
+| M | smart bomb: 4 damage to every live enemy (needs the scroll) |
 | Ctrl+P | pause until the next key |
 | Ctrl+Q | in a level: back to the lobby (ends the game); in the lobby: quit to DOS |
 | Ctrl+S | sound on/off (restarts the lobby tune on level 1) |
@@ -142,6 +143,10 @@ From the resources (`make resources` renders them):
   tree trunks.
 - **The lobby map** carries the credits "כתבו אודי ויובל אהרוני", "written by Udi and Yuval Aharoni", and the
   three door labels "התחלת המסע" (start the journey), "ספר השיאים" (the book of records) and "סיום" (end).
+- **Items** (sprite 0x10, the frame is the item, `ITEM_*`): 1 a ring (invincibility for 200 frames), 2 a fireball
+  (the weapon), 3 boots (super jump for 255 frames), 4 a potion (energy, or a life), 5 a scroll (the smart bomb),
+  6 a key, 7 a red monkey (the follower; it also opens door 0x12), and the treasures 8 a money bag (250 points),
+  9 a diamond (500), 10 a ruby (1000) and 11 a chest (2000).
 - Tile 1 of the level-1 set is the blue wall brick; its recoloured copies 0x1d and 0x39 are the red and magenta
   bricks of the lobby's walls.
 
@@ -174,8 +179,8 @@ All found by reading the code; none has been observed in play.
 
 **Dead code and unused data:** the player's kind is only ever 2 or 5, so `entry`'s test for kind 3 never
 matters; `obj_UpdateProjectiles` skips a kind 5 that is never there; `snd_Retrigger` is only ever 0;
-`KIND_HOPPER`'s `Aux` is only ever 0; `game_UnusedFlag` is written once in `entry` and never read; the HUD's flags for two
-timed items (`hud_ItemFlags[1]`, `[3]`) are set but never read (those items act through their timers); the
+`KIND_HOPPER`'s `Aux` is only ever 0; `game_UnusedFlag` is written once in `entry` and never read; the HUD's flags for the two
+timed items (`hud_ItemFlags[SLOT_BOOTS]`, `[SLOT_RING]`) are set but never read (those items act through their timers); the
 second `snd_Install` in `entry` only repeats the unit's own.
 
 ## 9. Still open
