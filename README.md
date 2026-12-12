@@ -39,6 +39,7 @@ Put them in `orig/` at the repository root (that directory is git-ignored).
 | `scripts/rsc-dump`                  | decodes `MONKEY.RSC` into PNG images and a JSON inventory                                                                                                    |
 | `scripts/rtl-rawcheck`              | byte-walks the runtime segments of a build against the original (see `docs/RUNTIME.md`)
 | `scripts/ghidra/ImportSymbols.java` | a Ghidra script that applies `symbols/EMONKEY/` or `symbols/CMONKEY/` to an import of that EXE (see Ghidra)
+| `imhex/`                            | ImHex patterns for `MONKEY.RSC` and `SCORE.DAT` (see ImHex)
 | `symbols/`                          | the original executables' symbol tables (`symbols/EMONKEY/`, `symbols/CMONKEY/`): every routine and named data object, by address (see `symbols/README.md`) |
 
 Each routine carries an annotation naming the original routine it reproduces, by segment:offset in the
@@ -127,6 +128,18 @@ Two tests assert that the builds are byte-identical to `orig/EMONKEY.EXE` and `o
 
 `scripts/lib/tpbuild/` comes from the author's tp-fidb project and is published here under this
 repository's license.
+
+## ImHex
+
+`imhex/monkey_rsc.hexpat` and `imhex/score_dat.hexpat` are [ImHex](https://imhex.werwolv.net/) patterns for the
+game's two data files. Open the file in ImHex, then load the pattern in the Pattern Editor (or copy it into ImHex's
+`patterns` folder: `monkey_rsc.hexpat` then offers itself for `MONKEY.RSC`, by its header).
+
+- `monkey_rsc.hexpat` walks `MONKEY.RSC` block by block: the header, the digit font, the projectile images, the
+  33 sprites, the six tile sets (named by the levels that use them), the four pictures and the 20 level maps. It
+  asserts every block boundary the EXE's hard-coded offsets imply, and that the last map ends the file.
+- `score_dat.hexpat` shows the eight high-score entries, each with its name decoded from CP862 into Hebrew in
+  reading order (the file stores it reversed, in screen order).
 
 ## Ghidra
 
