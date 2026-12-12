@@ -3,7 +3,7 @@
 #
 # Both builds of the game come from the same sources: EMONKEY (EGA) and CMONKEY (CGA, CGA defined).
 #
-#   make            build build/pascal/{EMONKEY,CMONKEY}/*.EXE
+#   make            build build/{EMONKEY,CMONKEY}/*.EXE
 #   make check      build, then require both byte-identical to orig/EMONKEY.EXE and orig/CMONKEY.EXE
 #   make compare    build, then compare both routine by routine (scripts/tpcmp --gate)
 #   make test       run the test suite (builds fixtures, harnesses and both games)
@@ -12,9 +12,9 @@
 #                   make run GAME=CMONKEY plays the CGA build on an emulated CGA card
 #   make clean      remove build/
 
-SRC     := src/pascal
+SRC     := src
 GAMES   := EMONKEY CMONKEY
-EXES    := $(foreach g,$(GAMES),build/pascal/$(g)/$(g).EXE)
+EXES    := $(foreach g,$(GAMES),build/$(g)/$(g).EXE)
 SOURCES := $(wildcard $(SRC)/*.PAS $(SRC)/*.INC)
 GAME    ?= EMONKEY
 RUN     := build/run
@@ -29,18 +29,18 @@ MACHINE_CMONKEY := -set machine=cga
 
 all: $(EXES)
 
-build/pascal/%.EXE: $(SOURCES)
+build/%.EXE: $(SOURCES)
 	scripts/pasbuild $(SRC)/$(notdir $*).PAS --out $(dir $@)
 
 check: $(EXES)
-	cmp build/pascal/EMONKEY/EMONKEY.EXE orig/EMONKEY.EXE
+	cmp build/EMONKEY/EMONKEY.EXE orig/EMONKEY.EXE
 	@echo "EMONKEY.EXE is byte-identical to the original."
-	cmp build/pascal/CMONKEY/CMONKEY.EXE orig/CMONKEY.EXE
+	cmp build/CMONKEY/CMONKEY.EXE orig/CMONKEY.EXE
 	@echo "CMONKEY.EXE is byte-identical to the original."
 
 compare: $(EXES)
-	scripts/tpcmp build/pascal/EMONKEY/EMONKEY.EXE --gate
-	scripts/tpcmp build/pascal/CMONKEY/CMONKEY.EXE --module CMONKEY --gate
+	scripts/tpcmp build/EMONKEY/EMONKEY.EXE --gate
+	scripts/tpcmp build/CMONKEY/CMONKEY.EXE --module CMONKEY --gate
 
 test:
 	scripts/tests/tpcmp/run-tests
@@ -50,7 +50,7 @@ resources:
 
 # The game reads MONKEY.RSC and reads/writes SCORE.DAT in its current directory. SCORE.DAT is copied
 # only once, so high scores persist across runs. Extra DOSBox-X options: make run DOSBOX_ARGS='...'
-run: build/pascal/$(GAME)/$(GAME).EXE
+run: build/$(GAME)/$(GAME).EXE
 	mkdir -p $(RUN)
 	cp -f $< orig/MONKEY.RSC $(RUN)/
 	if [ ! -e $(RUN)/SCORE.DAT ] && [ -e orig/SCORE.DAT ]; then cp orig/SCORE.DAT $(RUN)/; fi

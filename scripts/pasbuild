@@ -3,21 +3,21 @@
 # requires-python = ">=3.11"
 # dependencies = []
 # ///
-# pasbuild — compile one program of the Pascal rebuild (src/pascal) with the vendored TP 6.0.
+# pasbuild — compile one program of the Pascal rebuild (src) with the vendored TP 6.0.
 #
 # Why it exists: the rebuild must always build the same way: same TPC, same command line
-# (`TPC /GD /Q /B`), switches only from the source, the units of src/pascal beside it. And a
+# (`TPC /GD /Q /B`), switches only from the source, the units of src beside it. And a
 # failed build must never leave an earlier EXE/MAP looking like this run's output (DOSBox-X
 # loses TPC's errorlevel). The work is done by the vendored tp-fidb tpcompile
 # (scripts/lib/tpbuild/), run against toolchain/ in this repo.
 #
 # Usage:
-#   scripts/pasbuild src/pascal/EMONKEY.PAS                # -> build/pascal/EMONKEY/
-#   scripts/pasbuild src/pascal/harness/K_KBD.PAS          # harness: units come from src/pascal
+#   scripts/pasbuild src/EMONKEY.PAS                # -> build/EMONKEY/
+#   scripts/pasbuild src/harness/K_KBD.PAS          # harness: units come from src
 #   scripts/pasbuild --tp toolchain/tp60-1991 --out DIR X.PAS
 #   scripts/pasbuild --units DIR X.PAS                     # extra unit dirs (repeatable)
 #
-# src/pascal is always a unit directory (a .PAS beside the program wins a name clash).
+# src is always a unit directory (a .PAS beside the program wins a name clash).
 # Output: NAME.EXE, NAME.MAP, TPC.LOG, TPC.CMD and SOURCES.csv (file, sha256, path of every
 # .PAS/.OBJ handed to TPC; tpcmp checks annotations against it) in the output dir. Prints: COMPILED <exe>
 #
@@ -44,20 +44,20 @@ class _Parser(argparse.ArgumentParser):
 
 
 def main(argv):
-    ap = _Parser(prog="pasbuild", description="Compile a src/pascal program with the vendored TP 6.0.")
+    ap = _Parser(prog="pasbuild", description="Compile a src program with the vendored TP 6.0.")
     ap.add_argument("src", type=Path, help="program source NAME.PAS (8.3)")
     ap.add_argument("--tp", type=Path, default=REPO / "toolchain/tp60-1990",
                     help="flat TP install (default toolchain/tp60-1990)")
-    ap.add_argument("--out", type=Path, help="output dir (default build/pascal/NAME)")
+    ap.add_argument("--out", type=Path, help="output dir (default build/NAME)")
     ap.add_argument("--units", type=Path, action="append", default=[],
-                    help="extra unit source dir (repeatable); src/pascal is always included")
+                    help="extra unit source dir (repeatable); src is always included")
     ap.add_argument("--timeout", type=int, default=300, help="seconds before kill (default 300)")
     args = ap.parse_args(argv)
     if not dosrun.DEFAULT_DOSBOX.exists():
         print(f"pasbuild: DOSBox-X not found: {dosrun.DEFAULT_DOSBOX}", file=sys.stderr)
         return 2
-    out = args.out or REPO / "build/pascal" / args.src.stem.upper()
-    units = [REPO / "src/pascal"] + args.units
+    out = args.out or REPO / "build" / args.src.stem.upper()
+    units = [REPO / "src"] + args.units
     (out / "SOURCES.csv").unlink(missing_ok=True)  # never leave a previous build's provenance
     try:
         r = compile_probe(args.tp, args.src, out, [], args.timeout, unit_dirs=units)

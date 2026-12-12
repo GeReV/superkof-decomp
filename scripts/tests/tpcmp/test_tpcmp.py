@@ -95,10 +95,10 @@ def test_milestones_regression(tmp_path):
                         ("K_RSC", ["--only", "RSC", "--segment", "RSC"]),
                         ("K_EGA", ["--only", "EGA", "--segment", "EGA"])):
         o = tmp_path / prog
-        r = subprocess.run([str(PASBUILD), str(REPO / f"src/pascal/harness/{prog}.PAS"), "--out", str(o)],
+        r = subprocess.run([str(PASBUILD), str(REPO / f"src/harness/{prog}.PAS"), "--out", str(o)],
                            capture_output=True, text=True, timeout=300)
         assert r.returncode == 0, r.stderr
-        r = subprocess.run([str(TPCMP), str(o / f"{prog}.EXE"), "--src", str(REPO / "src/pascal/harness"),
+        r = subprocess.run([str(TPCMP), str(o / f"{prog}.EXE"), "--src", str(REPO / "src/harness"),
                             "--segment", "DOS", "--segment", "CRT", "--segment", "SYSTEM", *extra],
                            capture_output=True, text=True, timeout=300)
         assert r.returncode == 0, r.stdout + r.stderr
@@ -108,7 +108,7 @@ def test_milestones_regression(tmp_path):
 def test_whole_game_is_byte_identical(tmp_path):
     """The rebuilt EMONKEY.EXE is the original, byte for byte (2026-12-10); every routine EXACT."""
     o = tmp_path / "EMONKEY"
-    r = subprocess.run([str(PASBUILD), str(REPO / "src/pascal/EMONKEY.PAS"), "--out", str(o)],
+    r = subprocess.run([str(PASBUILD), str(REPO / "src/EMONKEY.PAS"), "--out", str(o)],
                        capture_output=True, text=True, timeout=300)
     assert r.returncode == 0, r.stderr
     assert (o / "EMONKEY.EXE").read_bytes() == (REPO / "orig/EMONKEY.EXE").read_bytes()
@@ -125,9 +125,9 @@ def _kbd_variant(tmp_path, edit):
     """Copy KBD.PAS + the harness into tmp, apply edit(text) to KBD.PAS, build K_KBD there."""
     d = tmp_path / "src"
     d.mkdir()
-    for p in [*(REPO / "src/pascal/harness").glob("*.PAS"), *(REPO / "src/pascal/harness").glob("*.INC")]:
+    for p in [*(REPO / "src/harness").glob("*.PAS"), *(REPO / "src/harness").glob("*.INC")]:
         (d / p.name).write_bytes(p.read_bytes())
-    (d / "KBD.PAS").write_text(edit((REPO / "src/pascal/KBD.PAS").read_text()))
+    (d / "KBD.PAS").write_text(edit((REPO / "src/KBD.PAS").read_text()))
     o = tmp_path / "out"
     r = subprocess.run([str(PASBUILD), str(d / "K_KBD.PAS"), "--out", str(o)],
                        capture_output=True, text=True, timeout=300)
@@ -192,9 +192,9 @@ def test_code_segment_string_is_routine_relative(tmp_path):
     keeps it EQUAL."""
     d = tmp_path / "src"
     d.mkdir()
-    for p in [*(REPO / "src/pascal/harness").glob("*.PAS"), *(REPO / "src/pascal/harness").glob("*.INC")]:
+    for p in [*(REPO / "src/harness").glob("*.PAS"), *(REPO / "src/harness").glob("*.INC")]:
         (d / p.name).write_bytes(p.read_bytes())
-    t = (REPO / "src/pascal/RSC.PAS").read_text()
+    t = (REPO / "src/RSC.PAS").read_text()
     t = t.replace("{ FUNCTION: EMONKEY 177d:0025 rsc_Open }",
                   "{ UNMATCHED: EMONKEY Extra }\nprocedure Extra; begin Port[$60] := 1 end;\n\n"
                   "{ FUNCTION: EMONKEY 177d:0025 rsc_Open }")
@@ -238,7 +238,7 @@ def test_rtl_rawcheck(tmp_path):
     """docs/RUNTIME.md's raw check: RTL0's runtime differs from the original only by relocations and one data shift per
     region; one flipped byte is caught."""
     o = tmp_path / "RTL0"
-    r = subprocess.run([str(PASBUILD), str(REPO / "src/pascal/harness/RTL0.PAS"), "--out", str(o)],
+    r = subprocess.run([str(PASBUILD), str(REPO / "src/harness/RTL0.PAS"), "--out", str(o)],
                        capture_output=True, text=True, timeout=300)
     assert r.returncode == 0, r.stderr
     check = REPO / "scripts/rtl-rawcheck"
@@ -304,7 +304,7 @@ def test_rtl0c_runtime_is_cmonkeys(tmp_path):
     """Step 0 for the CGA build: RTL0C (RtlSetC: EMONKEY's runtime set without Dos.Intr) links a Dos, Crt and
     System equal to CMONKEY's, and the raw byte walk explains every difference."""
     o = tmp_path / "RTL0C"
-    r = subprocess.run([str(PASBUILD), str(REPO / "src/pascal/harness/RTL0C.PAS"), "--out", str(o)],
+    r = subprocess.run([str(PASBUILD), str(REPO / "src/harness/RTL0C.PAS"), "--out", str(o)],
                        capture_output=True, text=True, timeout=300)
     assert r.returncode == 0, r.stderr
     r = subprocess.run([str(TPCMP), str(o / "RTL0C.EXE"), "--module", "CMONKEY", "--no-routines",
@@ -321,11 +321,11 @@ def test_units_match_cmonkey(tmp_path):
     compares every routine EXACT/EQUAL against CMONKEY, and the unit segment as a whole."""
     for prog, seg, n in (("K_RSCC", "RSC", 4), ("K_SNDC", "SOUND", 6), ("K_KBDC", "KBD", 7)):
         o = tmp_path / prog
-        r = subprocess.run([str(PASBUILD), str(REPO / f"src/pascal/harness/{prog}.PAS"), "--out", str(o)],
+        r = subprocess.run([str(PASBUILD), str(REPO / f"src/harness/{prog}.PAS"), "--out", str(o)],
                            capture_output=True, text=True, timeout=300)
         assert r.returncode == 0, r.stderr
         r = subprocess.run([str(TPCMP), str(o / f"{prog}.EXE"), "--module", "CMONKEY",
-                            "--src", str(REPO / "src/pascal/harness"), "--only", seg, "--segment", seg,
+                            "--src", str(REPO / "src/harness"), "--only", seg, "--segment", seg,
                             "--segment", "DOS", "--segment", "CRT", "--segment", "SYSTEM"],
                            capture_output=True, text=True, timeout=300)
         assert r.returncode == 0, r.stdout + r.stderr
@@ -335,10 +335,10 @@ def test_units_match_cmonkey(tmp_path):
 def test_cga_unit_matches_cmonkey(tmp_path):
     """Unit Cga (CMONKEY 17e2) is complete: K_CGA compares all 11 routines and the segment EQUAL."""
     o = tmp_path / "K_CGA"
-    r = subprocess.run([str(PASBUILD), str(REPO / "src/pascal/harness/K_CGA.PAS"), "--out", str(o)],
+    r = subprocess.run([str(PASBUILD), str(REPO / "src/harness/K_CGA.PAS"), "--out", str(o)],
                        capture_output=True, text=True, timeout=300)
     assert r.returncode == 0, r.stderr
-    r = subprocess.run([str(TPCMP), str(o / "K_CGA.EXE"), "--module", "CMONKEY", "--src", str(REPO / "src/pascal/harness"),
+    r = subprocess.run([str(TPCMP), str(o / "K_CGA.EXE"), "--module", "CMONKEY", "--src", str(REPO / "src/harness"),
                         "--only", "CGA", "--segment", "CGA"], capture_output=True, text=True, timeout=300)
     assert r.returncode == 0, r.stdout + r.stderr
     assert "-- 12/12 equal" in r.stdout and "cga_UnitInit" in r.stdout, r.stdout
@@ -349,7 +349,7 @@ def test_cmonkey_entry_maps_annotations(tmp_path):
     main-segment routine of symbols/CMONKEY (the 7 CGA-only ones included), all EXACT; exit 3 would mean the
     annotations came from a source other than the one compiled."""
     o = tmp_path / "CMONKEY"
-    r = subprocess.run([str(PASBUILD), str(REPO / "src/pascal/CMONKEY.PAS"), "--out", str(o)],
+    r = subprocess.run([str(PASBUILD), str(REPO / "src/CMONKEY.PAS"), "--out", str(o)],
                        capture_output=True, text=True, timeout=300)
     assert r.returncode == 0, r.stderr
     r = subprocess.run([str(TPCMP), str(o / "CMONKEY.EXE"), "--module", "CMONKEY", "--only", "MAIN"],
@@ -369,7 +369,7 @@ def test_cmonkey_is_byte_identical(tmp_path):
     """The rebuilt CMONKEY.EXE (the CGA build: CMONKEY.PAS, same sources with CGA defined) is the original, byte for
     byte (2026-12-11); every routine and segment EXACT."""
     o = tmp_path / "CMONKEY"
-    r = subprocess.run([str(PASBUILD), str(REPO / "src/pascal/CMONKEY.PAS"), "--out", str(o)],
+    r = subprocess.run([str(PASBUILD), str(REPO / "src/CMONKEY.PAS"), "--out", str(o)],
                        capture_output=True, text=True, timeout=300)
     assert r.returncode == 0, r.stderr
     assert (o / "CMONKEY.EXE").read_bytes() == (REPO / "orig/CMONKEY.EXE").read_bytes()
@@ -384,7 +384,7 @@ def test_rtl_rawcheck_cmonkey(tmp_path):
     """The raw runtime check against CMONKEY: RTL0C's runtime differs only by relocations and one shift per region
     (constants +80h and variables -226h relative to EMONKEY's); one flipped byte is caught."""
     o = tmp_path / "RTL0C"
-    r = subprocess.run([str(PASBUILD), str(REPO / "src/pascal/harness/RTL0C.PAS"), "--out", str(o)],
+    r = subprocess.run([str(PASBUILD), str(REPO / "src/harness/RTL0C.PAS"), "--out", str(o)],
                        capture_output=True, text=True, timeout=300)
     assert r.returncode == 0, r.stderr
     check = REPO / "scripts/rtl-rawcheck"
@@ -408,7 +408,7 @@ def test_cmonkey_globals_match_symbols():
     """Every `GLOBAL: CMONKEY` annotation names a data.csv row with the same label, and the main-program objects the
     CGA code references are annotated (game_UnusedFlag d390 is written, evt_Queue d396 is read as d395 + index)."""
     ann = {}
-    for f in list((REPO / "src/pascal").glob("*.PAS")) + list((REPO / "src/pascal").glob("*.INC")):
+    for f in list((REPO / "src").glob("*.PAS")) + list((REPO / "src").glob("*.INC")):
         for m in re.finditer(r"\{ GLOBAL: CMONKEY ([0-9a-f]{4}:[0-9a-f]{4}) (\w+) \}", f.read_text(errors="replace")):
             ann[m.group(1)] = m.group(2)
     rows = {ln.split(",")[0]: ln.split(",")[2].strip()
@@ -441,7 +441,7 @@ def test_module_from_exe_name(tmp_path):
     """Without --module, a build named like an original (CMONKEY.EXE) is compared with that original; any other name
     still defaults to EMONKEY."""
     o = tmp_path / "CMONKEY"
-    r = subprocess.run([str(PASBUILD), str(REPO / "src/pascal/CMONKEY.PAS"), "--out", str(o)],
+    r = subprocess.run([str(PASBUILD), str(REPO / "src/CMONKEY.PAS"), "--out", str(o)],
                        capture_output=True, text=True, timeout=300)
     assert r.returncode == 0, r.stderr
     r = subprocess.run([str(TPCMP), str(o / "CMONKEY.EXE"), "--only", "CGA"], capture_output=True, text=True,

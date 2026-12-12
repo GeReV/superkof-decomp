@@ -6,7 +6,7 @@
 // (EMONKEY.EXE, EGA, and CMONKEY.EXE, CGA). The file has no directory: the game reads each
 // block at an offset hard-coded in the EXE. This pattern walks the blocks in file order and
 // asserts each boundary those offsets imply. The layout is the one scripts/rsc-dump decodes;
-// the source of each fact is the rebuild in src/pascal (MONKEY.INC, M1..M5.INC).
+// the source of each fact is the rebuild in src (MONKEY.INC, M1..M5.INC).
 //
 // Graphics are EGA planar, 4 bits per pixel: plane p holds bit p of each pixel's colour
 // (default EGA palette), and in every byte the most significant bit is the leftmost pixel.

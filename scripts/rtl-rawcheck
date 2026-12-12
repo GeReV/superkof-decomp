@@ -16,8 +16,8 @@ be one of two kinds:
 Anything else is printed as UNEXPLAINED. See docs/RUNTIME.md for the result on RTL0.
 
 Usage:
-  scripts/pasbuild src/pascal/harness/RTL0.PAS
-  scripts/rtl-rawcheck build/pascal/RTL0/RTL0.EXE
+  scripts/pasbuild src/harness/RTL0.PAS
+  scripts/rtl-rawcheck build/RTL0/RTL0.EXE
   scripts/rtl-rawcheck NEW.EXE [--module EMONKEY|CMONKEY] [--map NEW.MAP] [--orig orig/EMONKEY.EXE]
                        [--segment NAME]... [--const-end HEX]
 The build's segment positions and lengths come from its TPC map (NEW.MAP beside NEW.EXE by default); the original's

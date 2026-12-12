@@ -1,6 +1,6 @@
 program K_Cga;
 { Harness: unit Cga (CMONKEY 17e2) with CMONKEY's runtime set (RtlSetC). Check: scripts/tpcmp
-  build/pascal/K_CGA/K_CGA.EXE --module CMONKEY --src src/pascal/harness --only CGA }
+  build/K_CGA/K_CGA.EXE --module CMONKEY --src src/harness --only CGA }
 uses Crt, Dos, RtlSetC, Cga;
 begin
   Runtime;

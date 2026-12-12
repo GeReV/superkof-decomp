@@ -3,7 +3,7 @@
 
 // SCORE.DAT is the high-score table of Super Kof, shared by both builds (EMONKEY.EXE, EGA, and
 // CMONKEY.EXE, CGA). The game reads and writes it whole, in one 88-byte BlockRead or BlockWrite
-// of hs_Table: array[1..8] of THiScore (src/pascal/MONKEY.INC). If the file is missing, the
+// of hs_Table: array[1..8] of THiScore (src/MONKEY.INC). If the file is missing, the
 // game starts with blank names and zero scores.
 //
 // Names are Turbo Pascal string[6]: a length byte, then 6 characters. Hebrew letters are

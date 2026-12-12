@@ -15,13 +15,13 @@ release 10-23-1990, links a runtime identical to the original's.** The later 6.0
 
 ## The test
 
-`src/pascal/harness/RTL0.PAS` is a program that does nothing but call, through `RTLSET.PAS`, exactly the 39 runtime
+`src/harness/RTL0.PAS` is a program that does nothing but call, through `RTLSET.PAS`, exactly the 39 runtime
 routines the game's code calls. Turbo Pascal links only the routines a program reaches, so RTL0 gets the same
 subset of `Dos`, `Crt` and `System` as the game. Built with the 10-23-1990 compiler and compared segment by segment:
 
 ```sh
-scripts/pasbuild src/pascal/harness/RTL0.PAS
-scripts/tpcmp build/pascal/RTL0/RTL0.EXE --no-routines --segment DOS --segment CRT --segment SYSTEM
+scripts/pasbuild src/harness/RTL0.PAS
+scripts/tpcmp build/RTL0/RTL0.EXE --no-routines --segment DOS --segment CRT --segment SYSTEM
 ```
 
 | segment | original | RTL0 | result |
@@ -40,7 +40,7 @@ offsets.
 three segments with no normalisation:
 
 ```sh
-scripts/rtl-rawcheck build/pascal/RTL0/RTL0.EXE
+scripts/rtl-rawcheck build/RTL0/RTL0.EXE
 ```
 
 It finds that every differing 16-bit word is one of two kinds:
@@ -59,13 +59,13 @@ unexplained; the test suite runs it on RTL0 and on a copy with one byte flipped.
 
 `CMONKEY.EXE` links the same runtime from the same compiler. Its runtime segments are `17df` (Dos), `1829` (Crt)
 and `188b` (System). The only difference is the `Dos` subset: the CGA build does not call `Intr`, so its `Dos`
-segment holds 42 bytes instead of 150. `src/pascal/harness/RTL0C.PAS` is RTL0 built against `RTLSETC.PAS`, which is
+segment holds 42 bytes instead of 150. `src/harness/RTL0C.PAS` is RTL0 built against `RTLSETC.PAS`, which is
 `RTLSET` with CGA defined and the `Intr` call left out:
 
 ```sh
-scripts/pasbuild src/pascal/harness/RTL0C.PAS
-scripts/tpcmp build/pascal/RTL0C/RTL0C.EXE --module CMONKEY --no-routines --segment DOS --segment CRT --segment SYSTEM
-scripts/rtl-rawcheck --module CMONKEY build/pascal/RTL0C/RTL0C.EXE
+scripts/pasbuild src/harness/RTL0C.PAS
+scripts/tpcmp build/RTL0C/RTL0C.EXE --module CMONKEY --no-routines --segment DOS --segment CRT --segment SYSTEM
+scripts/rtl-rawcheck --module CMONKEY build/RTL0C/RTL0C.EXE
 ```
 
 Results: DOS EXACT (42 bytes), CRT EQUAL (1556 bytes) and SYSTEM EQUAL (5109 bytes). The raw check finds the same
@@ -78,7 +78,7 @@ the CGA colour maps. The variable shift is EMONKEY's minus 226h.
 - Whether the rebuilt `EMONKEY.EXE` and `CMONKEY.EXE` are identical depends only on the game's own code and data
   layout. They are.
 - A test program that uses `RtlSet` links the same runtime as the game, so its calls into `System`, `Crt` and `Dos`
-  land on routines `tpcmp` can match by name. This is what the unit harnesses in `src/pascal/harness/` (`K_*.PAS`)
+  land on routines `tpcmp` can match by name. This is what the unit harnesses in `src/harness/` (`K_*.PAS`)
   are built on: each one links a single game unit against the game's exact runtime.
 
 Last checked 2026-12-11: both results above were reproduced.

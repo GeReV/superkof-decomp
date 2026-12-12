@@ -27,15 +27,14 @@ Put them in `orig/` at the repository root (that directory is git-ignored).
 | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `docs/PROGRAM.md`                   | how the game works: start-up, the game cycle, levels and lives, one frame, keys, content, known defects                                                      |
 | `docs/RUNTIME.md`                   | why the runtime in the rebuild is the original's: the test and the raw byte check
-| `src/pascal/EMONKEY.PAS`, `CMONKEY.PAS` | the two main programs (EGA; CGA, which defines `CGA`): each includes `MONKEY.INC` and holds its own statement part                                      |
-| `src/pascal/MONKEY.INC`             | the shared main program: types, typed constants and variables at their original addresses, a `forward` declaration for every routine                         |
-| `src/pascal/M1.INC` … `M5.INC`      | the main program's routines, in their original address order; the CGA build's differences under `{$IFDEF CGA}`                                               |
-| `src/pascal/RSC.PAS`                | unit: the `MONKEY.RSC` resource loader                                                                                                                       |
-| `src/pascal/SOUND.PAS`              | unit: PC-speaker tunes driven from the timer interrupt (INT 1Ch)                                                                                             |
-| `src/pascal/KBD.PAS`                | unit: the keyboard interrupt handler (INT 9)                                                                                                                 |
-| `src/pascal/EGA.PAS`                | unit: EGA mode 0Dh graphics (register access, page flipping, planar and masked blits, filled rectangles; also a PC-speaker sweep)                            |
-| `src/pascal/CGA.PAS`                | unit (CGA build only): CGA mode 4 graphics (an off-screen buffer copied to the screen, tile and sprite blits, filled rectangles, palette)                       |
-| `scripts/pasbuild`, `scripts/tpcmp` | build a program of `src/pascal`; compare a build with the original (see Building)                                                                            |
+| `src/EMONKEY.PAS`, `CMONKEY.PAS` | the two main programs (EGA; CGA, which defines `CGA`): each includes `MONKEY.INC` and holds its own statement part                                      |
+| `src/MONKEY.INC`                    | the shared main program: types, typed constants and variables at their original addresses, a `forward` declaration for every                          |
+| `src/M1.INC` … `M5.INC`             | the main program's routines, in their original address order; the CGA build's differences under `{$IFDEF CGA}`                                               |
+| `src/RSC.PAS`                       | unit: the `MONKEY.RSC` resource loader                                                                                                                       |
+| `src/SOUND.PAS`                     | unit: PC-speaker tunes driven from the timer interrupt (INT 1Ch)                                                                                             |
+| `src/KBD.PAS`                       | unit: the keyboard interrupt handler (INT 9)                                                                                                                 |
+| `src/EGA.PAS`                       | unit: EGA mode 0Dh graphics (register access, page flipping, planar and masked blits, filled rectangles; also a PC-speaker sweep)                            |
+| `scripts/pasbuild`, `scripts/tpcmp` | build a program of `src`; compare a build with the original (see Building)                                                                            |
 | `scripts/rsc-dump`                  | decodes `MONKEY.RSC` into PNG images and a JSON inventory                                                                                                    |
 | `scripts/rtl-rawcheck`              | byte-walks the runtime segments of a build against the original (see `docs/RUNTIME.md`)
 | `scripts/ghidra/ImportSymbols.java` | a Ghidra script that applies `symbols/EMONKEY/` or `symbols/CMONKEY/` to an import of that EXE (see Ghidra)
@@ -85,7 +84,7 @@ You need:
 - DOSBox-X, as `toolchain/dosbox-x/dosbox-x`, or named by the `TPFIDB_DOSBOX` environment variable (tested with 2026.10.01). It only hosts the compiler, which it runs headless.
 
 ```sh
-make            # -> build/pascal/EMONKEY/EMONKEY.EXE and build/pascal/CMONKEY/CMONKEY.EXE (+ .MAP, TPC.LOG)
+make            # -> build/EMONKEY/EMONKEY.EXE and build/CMONKEY/CMONKEY.EXE (+ .MAP, TPC.LOG)
 make check      # build, then require both byte-identical to orig/EMONKEY.EXE and orig/CMONKEY.EXE
 make compare    # build, then compare both routine by routine (below)
 make test       # the test suite
@@ -95,9 +94,9 @@ make run GAME=CMONKEY   # the same for the CGA build, on an emulated CGA card
 make clean      # remove build/
 ```
 
-`make` rebuilds when a file in `src/pascal` changes. `make run` copies `MONKEY.RSC` and, once, `SCORE.DAT` beside the
+`make` rebuilds when a file in `src` changes. `make run` copies `MONKEY.RSC` and, once, `SCORE.DAT` beside the
 built EXE, so high scores persist between runs; pass extra DOSBox-X options with `DOSBOX_ARGS='...'`. Underneath, `scripts/pasbuild FILE.PAS` builds any
-program of `src/pascal`, the harnesses included.
+program of `src`, the harnesses included.
 
 ### Comparing with the original
 
@@ -107,12 +106,12 @@ match percentage, with an instruction diff on request. It is what guided the wor
 yet identical.
 
 ```sh
-scripts/tpcmp build/pascal/EMONKEY/EMONKEY.EXE --gate        # summary; --gate also compares the files raw
-scripts/tpcmp build/pascal/EMONKEY/EMONKEY.EXE --diff 1000:0000
-scripts/tpcmp build/pascal/CMONKEY/CMONKEY.EXE --module CMONKEY --gate   # the CGA build, against symbols/CMONKEY/
+scripts/tpcmp build/EMONKEY/EMONKEY.EXE --gate        # summary; --gate also compares the files raw
+scripts/tpcmp build/EMONKEY/EMONKEY.EXE --diff 1000:0000
+scripts/tpcmp build/CMONKEY/CMONKEY.EXE --module CMONKEY --gate   # the CGA build, against symbols/CMONKEY/
 ```
 
-`src/pascal/harness/` holds small programs that link one unit at a time against the game's exact set of
+`src/harness/` holds small programs that link one unit at a time against the game's exact set of
 runtime routines (`RTLSET.PAS`). They were used to match each unit before the whole program was identical,
 and the tests still build them. `docs/RUNTIME.md` shows that this runtime set links byte-identical to the
 game's, which is what the harnesses rely on.

@@ -1,6 +1,6 @@
 program K_KBDC;
 { The CGA build's harness for unit Kbd: K_KBD.PAS's program with CMONKEY's runtime set (RtlSetC).
-  Check: scripts/tpcmp build/pascal/K_KBDC/K_KBDC.EXE --module CMONKEY --src src/pascal/harness --only KBD }
+  Check: scripts/tpcmp build/K_KBDC/K_KBDC.EXE --module CMONKEY --src src/harness --only KBD }
 uses Crt, Dos, RtlSetC, Kbd;
 begin
   Runtime;

@@ -18,7 +18,7 @@ rebuilt `CMONKEY.EXE` is identical to the original, and its annotations pair wit
 - **Not carried over:** labels with no confirming operand.
 
 Addresses are `segment:offset` as the program is loaded at segment `1000` (so DGROUP is `1a0e` in EMONKEY and
-`19cb` in CMONKEY), the same form as the `{ FUNCTION: … }` and `{ GLOBAL: … }` annotations in `src/pascal`.
+`19cb` in CMONKEY), the same form as the `{ FUNCTION: … }` and `{ GLOBAL: … }` annotations in `src`.
 
 Rows per file, EMONKEY / CMONKEY:
 
