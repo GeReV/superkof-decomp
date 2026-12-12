@@ -14,8 +14,7 @@
 !/docs/RUNTIME.md
 
 !/src/
-/src/*
-!/src/pascal/
+!/src/*
 
 !/scripts/
 /scripts/*
