@@ -11,6 +11,9 @@ compiles with Turbo Pascal 6.0 to both of the game's executables, each **byte-id
 `EMONKEY.EXE` (the EGA build) and `CMONKEY.EXE` (the CGA build: 320×200, 4 colours). The two builds come from one
 source tree: `CMONKEY.PAS` defines `CGA`, and the CGA side of the shared code sits under `{$IFDEF CGA}`.
 
+[superkof-recomp](https://github.com/GeReV/superkof-recomp) reimplements the game in C from this reconstruction,
+for Linux, Windows, macOS and 32-bit DOS.
+
 No game files are included. To use anything here you need your own copy of the game.
 
 | file          | sha256                                                             |
